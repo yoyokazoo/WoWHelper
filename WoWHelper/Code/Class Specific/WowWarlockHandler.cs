@@ -92,8 +92,6 @@ namespace WoWHelper
         public override async Task SingleCombatTask()
         {
             Console.WriteLine("Kicking off core combat loop");
-            bool emergencyActionTaken = false;
-
             bool isFacingLongRangeCaster = false;
 
             bool startedWanding = false;
@@ -150,9 +148,8 @@ namespace WoWHelper
             }
 
             // Next, check if we need to pop any big cooldowns
-            if (!emergencyActionTaken && await EmergencyTask())
+            if (await EmergencyTask())
             {
-                emergencyActionTaken = true;
                 return;
             }
 
@@ -220,29 +217,6 @@ namespace WoWHelper
             }
 
             return ClassState.ShouldCastCorruption;
-        }
-
-        private async Task<bool> EmergencyTask()
-        {
-            await Task.Delay(0);
-            bool tooManyAttackers = WorldState.AttackerCount >= WowConstants.TOO_MANY_ATTACKERS_THRESHOLD;
-            bool emergencyHpThreshold = WorldState.PlayerHpPercent <= WowConstants.EMERGENCY_HP_THRESHOLD;
-
-            if (tooManyAttackers || emergencyHpThreshold)
-            {
-                string warningMessage = tooManyAttackers ? "TOO MANY ATTACKERS HELP" : $"Emergency HP Threshold hit ({WorldState.PlayerHpPercent})";
-                Player.SetLogoutVariablesAndSlack($"Got into an emergency situation ({warningMessage}), logging off for safety");
-
-                await Player.WaitForGlobalCooldownTask();
-                await Player.ThrowDynamiteTask(forceThrow: true);
-
-                await Player.WaitForGlobalCooldownTask();
-                await Player.ThrowTargetDummyTask();
-
-                return true;
-            }
-
-            return false;
         }
 
         #endregion

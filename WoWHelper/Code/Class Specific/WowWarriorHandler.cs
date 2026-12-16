@@ -62,18 +62,12 @@ namespace WoWHelper
 
         private long BattleShoutPressTime;
         private long BerserkerRageTime;
-        private bool EmergencyCombatActionTaken;
 
         public WowWarriorHandler(WowPlayer player) : base(player) { }
 
         #endregion
 
         #region Tasks
-
-        public override void OnEnterFight()
-        {
-            EmergencyCombatActionTaken = false;
-        }
 
         public override async Task SingleCombatTask()
         {
@@ -84,7 +78,7 @@ namespace WoWHelper
             }
 
             // Next, check if we need to pop any big cooldowns
-            if (await EmergencyActionTask())
+            if (await EmergencyTask())
             {
                 return;
             }
@@ -382,24 +376,12 @@ namespace WoWHelper
             }
         }
 
-        private async Task<bool> EmergencyActionTask()
+        // Retaliation instead of the base class's dynamite + target dummy.
+        protected override async Task EmergencyActionTask()
         {
-            bool tooManyAttackers = WorldState.AttackerCount >= WowConstants.TOO_MANY_ATTACKERS_THRESHOLD;
-            bool emergencyHpThreshold = WorldState.PlayerHpPercent <= WowConstants.EMERGENCY_HP_THRESHOLD;
-            bool takeEmergencyAction = !EmergencyCombatActionTaken && (tooManyAttackers || emergencyHpThreshold);
-
-            if (takeEmergencyAction)
-            {
-                EmergencyCombatActionTaken = true;
-                string emergencyMessage = tooManyAttackers ? $"TOO MANY ATTACKERS HELP" : $"EMERGENCY HP THRESHOLD HIT {WorldState.PlayerHpPercent}";
-                Player.SetLogoutVariablesAndSlack($"Got into a Retaliation situation ({emergencyMessage}), logging off for safety");
-
-                // cast retaliation once GCD is cooled down
-                await Player.WaitForGlobalCooldownTask();
-                await WowInput.PressKeyWithShift(Input.SHIFT_RETALIATION);
-            }
-
-            return takeEmergencyAction;
+            // cast retaliation once GCD is cooled down
+            await Player.WaitForGlobalCooldownTask();
+            await WowInput.PressKeyWithShift(Input.SHIFT_RETALIATION);
         }
 
         private async Task<bool> StartOfCombatBerserkerRage()

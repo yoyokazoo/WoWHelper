@@ -739,8 +739,13 @@ of truth — edits should be made here, not in the WoW install directory.
   the target marker) and lives there directly; the two engage tasks own
   `EngageAttempts` (`StartEngageTask` resets it to 1, `ExecuteEngageTask`
   increments it),
-  and `OnEnterFight()` is called on entering `PlayerGoal.FIGHT` for per-fight
-  resets (Warrior's once-per-fight Retaliation flag). Shared timers stay on
+  and `OnEnterFight()` (non-virtual, on the base) is called on entering
+  `PlayerGoal.FIGHT` to reset per-fight state. The emergency check lives on
+  the base too: `EmergencyTask()` (called from each `SingleCombatTask()`)
+  fires once per fight on `TOO_MANY_ATTACKERS_THRESHOLD`/`EMERGENCY_HP_THRESHOLD`,
+  sends one "emergency situation" Slack alert, triggers logout, and runs the
+  virtual `EmergencyActionTask()` — dynamite + target dummy by default,
+  Retaliation on Warrior. Shared timers stay on
   `WowPlayer` and are stamped by the shared tasks themselves
   (`ThrowDynamiteTask` → `DynamiteTime`, `UseHealingPotionTask` →
   `HealthPotionTime`). Only Warrior implements `IsBattleReady()` so far —

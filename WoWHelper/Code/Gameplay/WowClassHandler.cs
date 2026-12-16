@@ -20,8 +20,53 @@ namespace WoWHelper
         public abstract bool CanEngageTarget();
         public abstract void UpdateFromBitmap(Bitmap bmp);
 
+        // Once per fight, so EmergencyTask() acts (and Slack-alerts) only the first
+        // time a fight goes bad, not every combat tick after (e.g. while dead at 0 HP).
+        private bool EmergencyActionTaken;
+
         // Called when the player enters PlayerGoal.FIGHT, for per-fight state resets.
-        public virtual void OnEnterFight() { }
+        // Not virtual: if a class ever needs its own per-fight reset, add a protected
+        // virtual hook called from here, so a subclass can't skip the base reset.
+        public void OnEnterFight()
+        {
+            EmergencyActionTaken = false;
+        }
+
+        // Call from SingleCombatTask(). Once per fight, on too many attackers or HP at
+        // EMERGENCY_HP_THRESHOLD: Slack-alerts, triggers logout, runs
+        // EmergencyActionTask(). True if it fired this tick.
+        protected async Task<bool> EmergencyTask()
+        {
+            if (EmergencyActionTaken)
+            {
+                return false;
+            }
+
+            bool tooManyAttackers = WorldState.AttackerCount >= WowConstants.TOO_MANY_ATTACKERS_THRESHOLD;
+            bool emergencyHpThreshold = WorldState.PlayerHpPercent <= WowConstants.EMERGENCY_HP_THRESHOLD;
+            if (!tooManyAttackers && !emergencyHpThreshold)
+            {
+                return false;
+            }
+
+            EmergencyActionTaken = true;
+            string warningMessage = tooManyAttackers ? "TOO MANY ATTACKERS HELP" : $"Emergency HP Threshold hit ({WorldState.PlayerHpPercent})";
+            Player.SetLogoutVariablesAndSlack($"Got into an emergency situation ({warningMessage}), logging off for safety");
+
+            await EmergencyActionTask();
+            return true;
+        }
+
+        // The class's "big cooldown" for EmergencyTask(). Default: dynamite, then a
+        // target dummy to pull aggro off us. Warrior overrides with Retaliation.
+        protected virtual async Task EmergencyActionTask()
+        {
+            await Player.WaitForGlobalCooldownTask();
+            await Player.ThrowDynamiteTask(forceThrow: true);
+
+            await Player.WaitForGlobalCooldownTask();
+            await Player.ThrowTargetDummyTask();
+        }
 
         public virtual bool ResourceIsMana => true;
 
