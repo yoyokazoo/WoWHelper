@@ -1061,7 +1061,7 @@ end
 
 -- Checks a modifier (e.g. "CTRL"/"SHIFT", Blizzard's own binding-string modifier
 -- name) against a list of { display, lookup } keys -- lookup being Blizzard's own
--- binding-string key name (e.g. "4" or "MINUS" for "-"), display being what's
+-- binding-string key name (e.g. "4", or the literal "-"/"=" -- not "MINUS"/"EQUALS", confirmed live), display being what's
 -- actually printed on the key -- and returns one combined "Modifier+display=action,
 -- ..." message listing everything WoW's own Key Bindings menu already has bound to
 -- one of those combos, or "" if none of them are bound. Shared by every
@@ -2747,6 +2747,149 @@ function CreateOrUpdateMacros()
 
     print(string.format("YoyokazooUI: macros done -- %d created, %d updated, %d unchanged, %d skipped, %d failed.",
         counts.created, counts.updated, counts.unchanged, counts.skipped, counts.failed))
+end
+
+------------------------------------------------------------
+-- One-time new-character setup, run by the /yyconfig "Apply Initial Settings"
+-- button (ApplyInitialSettings()). Everything here is a client setting the bot
+-- silently depends on; the lists are the single place they're written down.
+------------------------------------------------------------
+-- { cvar, value, why }. CAMERA_MAX_ZOOM_FACTOR is a global in YoyokazooUI.lua,
+-- read at call time.
+INITIAL_CVAR_SETTINGS = {
+    -- Also re-applied on every PLAYER_ENTERING_WORLD; here for completeness.
+    { cvar = "cameraDistanceMaxZoomFactor", value = function() return CAMERA_MAX_ZOOM_FACTOR end,
+      why = "max camera zoom (loot heatmap/target-marker screen math)" },
+    -- "Camera Following Style: Never Adjust Camera". The target-marker bearing math
+    -- needs the camera to stay pitched straight down and locked to facing.
+    { cvar = "cameraSmoothStyle", value = "0", why = "camera following style: never adjust" },
+    -- Terrain tilt would pitch the camera on slopes, same reason as above.
+    { cvar = "cameraTerrainTilt", value = "0", why = "no camera tilt on slopes" },
+    -- LootTask() right-clicks the corpse and never clicks the loot window.
+    { cvar = "autoLootDefault", value = "1", why = "auto loot" },
+    -- Needed for CountAttackers(), IsLogoffMobSeen() and the target marker;
+    -- SetLogoutVariablesTask() logs out if this is off.
+    { cvar = "nameplateShowEnemies", value = "1", why = "enemy nameplates" },
+    -- Click-to-move would make the loot/skin/merchant right-clicks walk the
+    -- character to the click instead of just interacting.
+    { cvar = "autointeract", value = "0", why = "click-to-move off" },
+}
+
+-- { key, action }: keys the bot presses, bound to what it expects. These are
+-- the client defaults, set explicitly in case a character's bindings differ.
+INITIAL_KEY_BINDINGS = {
+    { key = "W",     action = "MOVEFORWARD" },
+    { key = "S",     action = "MOVEBACKWARD" },
+    { key = "A",     action = "TURNLEFT" },
+    { key = "D",     action = "TURNRIGHT" },
+    { key = "Q",     action = "STRAFELEFT" },
+    { key = "E",     action = "STRAFERIGHT" },
+    { key = "SPACE", action = "JUMP" },
+    { key = "TAB",   action = "TARGETNEARESTENEMY" },
+    { key = "1",      action = "ACTIONBUTTON1" },
+    { key = "2",      action = "ACTIONBUTTON2" },
+    { key = "3",      action = "ACTIONBUTTON3" },
+    { key = "4",      action = "ACTIONBUTTON4" },
+    { key = "5",      action = "ACTIONBUTTON5" },
+    { key = "6",      action = "ACTIONBUTTON6" },
+    { key = "7",      action = "ACTIONBUTTON7" },
+    { key = "8",      action = "ACTIONBUTTON8" },
+    { key = "9",      action = "ACTIONBUTTON9" },
+    { key = "0",      action = "ACTIONBUTTON10" },
+    -- The client's key strings for these are the literal characters, not
+    -- "MINUS"/"EQUALS" (confirmed live via GetBindingKey).
+    { key = "-",      action = "ACTIONBUTTON11" },
+    { key = "=",      action = "ACTIONBUTTON12" },
+}
+
+-- Modifier combos that must be UNBOUND so the keypress falls through to the
+-- plain action-bar key and the macro's [mod:shift]/[mod:ctrl] branch runs --
+-- the same combos PLAYER_ENTERING_WORLD's keybind-collision alert checks.
+-- Shift+1-6 are bound to action bar paging by default, Ctrl+1-0 to the pet bar.
+-- Ctrl+4 is Warrior's Sweeping Strikes, Ctrl+8 is the sit-and-open-clam food macro.
+INITIAL_KEYS_TO_UNBIND = {
+    "SHIFT-1", "SHIFT-2", "SHIFT-3", "SHIFT-4", "SHIFT-5", "SHIFT-6",
+    "SHIFT-7", "SHIFT-8", "SHIFT-9", "SHIFT-0", "SHIFT--", "SHIFT-=",
+    "CTRL-4", "CTRL-8",
+}
+
+-- Applies INITIAL_CVAR_SETTINGS, the key bindings above, and auto-declining
+-- guild invites, chat-printing each change and a summary. Each step is pcall'd
+-- so one the client rejects doesn't stop the rest.
+function ApplyInitialSettings()
+    if InCombatLockdown() then
+        print("YoyokazooUI: can't change settings/bindings in combat.")
+        return
+    end
+
+    local changed, unchanged, failed = 0, 0, 0
+    local function Report(ok, didChange, what, err)
+        if not ok then
+            failed = failed + 1
+            print("|cffff0000YoyokazooUI: " .. what .. " FAILED: " .. tostring(err) .. "|r")
+        elseif didChange then
+            changed = changed + 1
+            print("YoyokazooUI: " .. what .. ".")
+        else
+            unchanged = unchanged + 1
+        end
+    end
+
+    for _, setting in ipairs(INITIAL_CVAR_SETTINGS) do
+        local value = type(setting.value) == "function" and setting.value() or setting.value
+        local okRead, current = pcall(GetCVar, setting.cvar)
+        if okRead and current ~= nil and tostring(current) == tostring(value) then
+            Report(true, false)
+        else
+            local ok, err = pcall(SetCVar, setting.cvar, value)
+            Report(ok, true, "set " .. setting.cvar .. " = " .. value .. " (" .. setting.why .. ")", err)
+        end
+    end
+
+    -- Not a CVar: Interface > Social > "Block Guild Invites".
+    if SetAutoDeclineGuildInvites then
+        local alreadyOn = GetAutoDeclineGuildInvites and GetAutoDeclineGuildInvites()
+        if alreadyOn == true or alreadyOn == 1 then
+            Report(true, false)
+        else
+            local ok, err = pcall(SetAutoDeclineGuildInvites, true)
+            Report(ok, true, "blocking guild invites", err)
+        end
+    else
+        Report(false, false, "blocking guild invites", "SetAutoDeclineGuildInvites doesn't exist on this client")
+    end
+
+    local bindingsChanged = false
+    for _, binding in ipairs(INITIAL_KEY_BINDINGS) do
+        if GetKeyBindingAction(binding.key) == binding.action then
+            Report(true, false)
+        else
+            local ok, result = pcall(SetBinding, binding.key, binding.action)
+            ok = ok and result ~= false
+            bindingsChanged = bindingsChanged or ok
+            Report(ok, true, "bound " .. binding.key .. " to " .. binding.action, "SetBinding refused")
+        end
+    end
+    for _, key in ipairs(INITIAL_KEYS_TO_UNBIND) do
+        local previous = GetKeyBindingAction(key)
+        if previous == "" then
+            Report(true, false)
+        else
+            local ok, result = pcall(SetBinding, key)
+            ok = ok and result ~= false
+            bindingsChanged = bindingsChanged or ok
+            Report(ok, true, "unbound " .. key .. " (was " .. previous .. ")", "SetBinding refused")
+        end
+    end
+    if bindingsChanged then
+        local ok, err = pcall(SaveBindings, GetCurrentBindingSet())
+        if not ok then
+            Report(false, false, "saving key bindings", err)
+        end
+    end
+
+    print(string.format("YoyokazooUI: initial settings done -- %d changed, %d already set, %d failed.",
+        changed, unchanged, failed))
 end
 
 ------------------------------------------------------------

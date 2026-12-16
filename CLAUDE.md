@@ -568,7 +568,19 @@ These Lua lists are the only place macro bodies are written down — the C#
 key constants just point at them. New ones are
 per-character with the question-mark icon (so `#showtooltip` picks it);
 existing ones keep their name/icon and get their body replaced, except
-`"0 Targ"` (`createOnly`), whose per-route body is left alone. A missing macro is
+`"0 Targ"` (`createOnly`), whose per-route body is left alone. The
+`/yyconfig` "Apply Initial Settings" button (`ApplyInitialSettings()`, right
+after `CreateOrUpdateMacros()` in `WoWFunctions.lua`) does the rest of a new
+character's one-time setup: the CVars in `INITIAL_CVAR_SETTINGS` (max camera
+zoom, camera following style "never adjust" (`cameraSmoothStyle` 0), no
+terrain tilt, auto loot, enemy nameplates, click-to-move off), block guild
+invites (`SetAutoDeclineGuildInvites`), binding the keys the bot presses
+(`INITIAL_KEY_BINDINGS`: movement, Tab, action bar 1-12) and unbinding the
+modifier combos its macros need free (`INITIAL_KEYS_TO_UNBIND`: Shift+1..=,
+Ctrl+4, Ctrl+8), then `SaveBindings`. The client's binding strings for the
+`-`/`=` keys are the literal characters (`"-"`, `"SHIFT-="`), not
+`MINUS`/`EQUALS` — confirmed live. It chat-prints each change; a setting the
+bot newly depends on belongs in those lists. Not verified live yet. A missing macro is
 surfaced in-game only, not over the pixel row: `IsTargetMacroMissing()`
 drives a red `UIErrorsFrame` toast plus a red chat line on `PLAYER_ENTERING_WORLD`, alongside the
 enemy-nameplates-off alert. Every route sets `TargetMacroMobNames` except
@@ -1269,7 +1281,7 @@ of truth — edits should be made here, not in the WoW install directory.
   flag stays false) retries on the next `PLAYER_ENTERING_WORLD` (zone change,
   death+release, hearth, `/reload`) instead of being stuck all session.
   Every `PLAYER_ENTERING_WORLD` also sets the `cameraDistanceMaxZoomFactor`
-  CVar to `CAMERA_MAX_ZOOM_FACTOR` (2.6) via `SetCVar` (pcall'd), the same as
+  CVar to `CAMERA_MAX_ZOOM_FACTOR` (2.6, a global so `ApplyInitialSettings()` can reuse it) via `SetCVar` (pcall'd), the same as
   typing `/console cameraDistanceMaxZoomFactor 2.6`.
   Owns `YoyokazooUIDB` (the addon's `SavedVariablesPerCharacter`
   table) and every slash command built on it: `/yydebug` toggles the debug

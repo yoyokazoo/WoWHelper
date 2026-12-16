@@ -32,8 +32,9 @@ local lastEvadeTime = nil
 -- Max camera zoom-out, applied on every PLAYER_ENTERING_WORLD (see that handler),
 -- so it's the same on every machine/client without typing the /console command.
 -- Screen-space measurements in WowScreenConfigs.cs (loot heatmap region,
--- target-marker distances) depend on how far out the camera sits.
-local CAMERA_MAX_ZOOM_FACTOR = "2.6"
+-- target-marker distances) depend on how far out the camera sits. Global (not
+-- local) because ApplyInitialSettings() (WoWFunctions.lua) sets it too.
+CAMERA_MAX_ZOOM_FACTOR = "2.6"
 
 local COMBAT_STALEMATE_SECONDS = 30
 local lastCombatActivityTime = nil
@@ -1041,8 +1042,8 @@ frame:SetScript("OnEvent", function(self, event, ...)
             { display = "8", lookup = "8" },
             { display = "9", lookup = "9" },
             { display = "0", lookup = "0" },
-            { display = "-", lookup = "MINUS" },
-            { display = "=", lookup = "EQUALS" },
+            { display = "-", lookup = "-" },
+            { display = "=", lookup = "=" },
         }
 
         local _, classFile = UnitClass("player")
@@ -1336,7 +1337,8 @@ end
 
 -- /yyconfig toggles the run-specific settings menu (CreateSettingsMenu(), UIFunctions.lua)
 -- -- "log out on low dynamite"/"log out on full bags"/"auto-sell mode"/"auto-repair"/
--- "auto-equip upgrades"/"auto-train skills"/"dynamite item"/"healing potion"/"desired world buff" for now, more can be added to the
+-- "auto-equip upgrades"/"auto-train skills"/"dynamite item"/"healing potion"/"desired world buff", plus the one-shot "Create Macros"/"Apply Initial
+-- Settings" buttons, for now; more can be added to the
 -- options list below as they come up. Built once, lazily, on first use rather than
 -- unconditionally at load time like the debug frame above, since there's no reason to pay
 -- for it on a run that never opens the menu.
@@ -1473,6 +1475,11 @@ SlashCmdList["YYCONFIG"] = function()
                 label = "Create Macros",
                 type = "button",
                 onClick = CreateOrUpdateMacros,
+            },
+            {
+                label = "Apply Initial Settings",
+                type = "button",
+                onClick = ApplyInitialSettings,
             },
         })
     end
