@@ -298,6 +298,12 @@ namespace WoWHelper.Code.WorldState
             TargetMacroMobNames = "Ragged,Rockjaw,Burly,Small",
         };
 
+        public static readonly WowFarmingConfiguration LEVEL_4_DUN_MOROGH_BOARS_AND_TROLLS = new WowFarmingConfiguration
+        {
+            Route = WowFarmingRoutes.LEVEL_4_DUN_MOROGH_BOARS_AND_TROLLS_ROUTE,
+            TargetMacroMobNames = "Small, Frostmane",
+        };
+
         #endregion
 
         #region Levels 1-10 Zephras Isle

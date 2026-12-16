@@ -35,6 +35,7 @@ namespace WoWHelper.Code.WorldState
                 WowFarmingConfigs.LEVEL_4_MULGORE_MOUNTAIN_COUGARS,
                 WowFarmingConfigs.LEVEL_4_TIRISFAL_ANIMALS,
                 WowFarmingConfigs.LEVEL_4_TELDRASSIL_ANIMALS,
+                WowFarmingConfigs.LEVEL_4_DUN_MOROGH_BOARS_AND_TROLLS
             },
         };
 
