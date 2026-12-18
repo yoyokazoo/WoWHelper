@@ -70,7 +70,7 @@ namespace WoWHelper
                         else
                         {
                             waypoints.Add(point);
-                            Console.WriteLine($"Recorded waypoint {waypoints.Count}: {FormatRouteFloat(point.X)}, {FormatRouteFloat(point.Y)}");
+                            Console.WriteLine($"Recorded waypoint {waypoints.Count}: {FormatRouteFloat(point.X)}f, {FormatRouteFloat(point.Y)}f");
                         }
                     }
                 }

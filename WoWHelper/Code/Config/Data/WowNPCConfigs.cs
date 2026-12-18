@@ -169,7 +169,7 @@ namespace WoWHelper.Code.WorldState
                 Faction = WowFaction.ALLIANCE,
                 Waypoints = new List<Vector2> { WowWalkingRoutes.DUN_MOROGH_LEVEL_1_TO_MERCHANT.Waypoints.Last() }
             },
-            Roles = NPCRoles.Sell | NPCRoles.Arrows | NPCRoles.Bullets
+            Roles = NPCRoles.Sell | NPCRoles.Repair
         };
 
         public static readonly WowNPCConfiguration DUN_MOROGH_SHAMAN_TRAINER = new WowNPCConfiguration

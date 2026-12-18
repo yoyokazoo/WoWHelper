@@ -563,13 +563,15 @@ namespace WoWHelper
                     CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.WALK_TO_WAYPOINT;
                     break;
                 case NavigateToEndOfCurrentRouteState.WALK_TO_WAYPOINT:
-                    await WalkToWaypointTask();
-
                     float targetDistance = Vector2.Distance(WorldState.PlayerLocation, CurrentWaypoint);
                     bool isFinalWaypointInRoute = CurrentWaypointIndex == CurrentRoute.Waypoints.Count - 1;
                     float distanceTolerance = isFinalWaypointInRoute && zoneCrossing == null ? WowConstants.NPC_FINAL_WAYPOINT_TOLERANCE : CurrentRoute.DistanceTolerance;
                     bool arrived = targetDistance <= distanceTolerance;
-                    if (arrived)
+                    if (!arrived)
+                    {
+                        await WalkToWaypointTask();
+                    }
+                    else if (arrived)
                     {
                         if (isFinalWaypointInRoute && zoneCrossing != null)
                         {
