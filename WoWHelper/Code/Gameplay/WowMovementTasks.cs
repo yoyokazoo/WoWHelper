@@ -1086,7 +1086,7 @@ namespace WoWHelper
         public bool ShouldJumpWhileRunning()
         {
             return !GeneralHelpers.CurrentTimeInsideDuration(LastJumpTime, WowConstants.TIME_BETWEEN_JUMPS_MILLIS) &&
-                !CurrentPlayerGoalIsNPCGoal();
+                !CurrentPlayerGoalIsNPCGoal(); // TODO: Smooth vs. Precise?
         }
 
         // One tick of walking through a WowZoneCrossing, once we're at its FromPoint. There's no

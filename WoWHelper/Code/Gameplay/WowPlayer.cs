@@ -453,7 +453,14 @@ namespace WoWHelper
                     CurrentInteractWithNPCState = InteractWithNPCState.DONE_INTERACTING_WITH_NPC;
                     break;
                 case InteractWithNPCState.DONE_INTERACTING_WITH_NPC:
-                    Console.WriteLine($"Shouldn't actually be here maybe? New goal should have been picked");
+                    // Wait here until lua updates, or (TODO) we've been waiting here too long.
+                    // Does this need generalization?
+                    if (CurrentPlayerGoal == PlayerGoal.SELL && !WorldState.BagsAreFull ||
+                        CurrentPlayerGoal == PlayerGoal.TRAIN && WorldState.AllSkillsKnownForThisLevel ||
+                        CurrentPlayerGoal == PlayerGoal.REPAIR && !WorldState.GearNeedsRepair)
+                    {
+                        CurrentPlayerGoal = PlayerGoal.NONE;
+                    }
                     break;
             }
         }
