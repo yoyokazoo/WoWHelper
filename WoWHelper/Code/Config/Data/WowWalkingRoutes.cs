@@ -462,6 +462,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.DunMorogh,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -480,6 +481,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.DunMorogh,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -501,6 +503,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.DunMorogh,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -515,6 +518,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.DunMorogh,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -530,6 +534,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.DunMorogh,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {

@@ -323,8 +323,18 @@ namespace WoWHelper.Code
                 ZoneCrossingAtEnd = zoneCrossing,
                 TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
                 MinimumLevel = 0,
-                DistanceTolerance = WowRoute.DEFAULT_DISTANCE_TOLERANCE
+                DistanceTolerance = WowRoute.DEFAULT_DISTANCE_TOLERANCE,
+                PreciseWaypoints = GetPreciseWaypoints(wowPlayer, currentZone)
             };
+        }
+
+        // Every waypoint on a PRECISE route in the zone, so a dynamic route built through one
+        // still stops at its waypoints.
+        private static HashSet<Vector2> GetPreciseWaypoints(WowPlayer wowPlayer, WowZone zone)
+        {
+            return new HashSet<Vector2>(GetAllSafeRoutes(wowPlayer)
+                .Where(route => route.Zone == zone && route.WalkingMethod == WowRoute.WaypointWalkingMethod.PRECISE)
+                .SelectMany(route => route.Waypoints));
         }
 
         // Breadth-first search over the zones, where each crossing is a one-way edge. Returns the

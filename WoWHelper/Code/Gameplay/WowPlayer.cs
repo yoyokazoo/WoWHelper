@@ -573,9 +573,20 @@ namespace WoWHelper
                     }
                     else if (arrived)
                     {
+                        bool stopAtWaypoint = CurrentRoute.ShouldStopAtWaypoint(CurrentWaypoint);
+                        if (stopAtWaypoint)
+                        {
+                            await EndWalkForwardTask();
+                        }
+
                         if (isFinalWaypointInRoute && zoneCrossing != null)
                         {
                             Console.WriteLine($"Arrived at {CurrentWaypoint}, starting {zoneCrossing}");
+                            if (stopAtWaypoint)
+                            {
+                                // CrossZoneTask turns while walking, so line up before it starts.
+                                await FaceZoneCrossingTask(zoneCrossing);
+                            }
                             CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.CROSSING_ZONE;
                         }
                         else if (isFinalWaypointInRoute)
@@ -656,10 +667,18 @@ namespace WoWHelper
                     break;
                 case FindEnemyTargetState.WALK_TO_WAYPOINT:
                     await TargetEnemyTask();
-                    await WalkToWaypointTask();
 
                     float targetDistance = Vector2.Distance(WorldState.PlayerLocation, CurrentWaypoint);
                     bool arrived = targetDistance <= CurrentRoute.DistanceTolerance;
+                    if (arrived && CurrentRoute.ShouldStopAtWaypoint(CurrentWaypoint))
+                    {
+                        await EndWalkForwardTask();
+                    }
+                    else
+                    {
+                        await WalkToWaypointTask();
+                    }
+
                     if (arrived)
                     {
                         Console.WriteLine($"Arrived at {CurrentWaypoint}, distance away {targetDistance}, picking next waypoint");

@@ -1120,6 +1120,11 @@ namespace WoWHelper
                 await StartWalkForwardTask();
             }
 
+            await FaceZoneCrossingTask(crossing);
+        }
+
+        private async Task FaceZoneCrossingTask(WowZoneCrossing crossing)
+        {
             float degreesDifference = WowPathfinding.GetDegreesToMoveWhileStationary(WorldState.FacingDegrees, crossing.HeadingDegrees);
             if (Math.Abs(degreesDifference) > WowPathfinding.WAYPOINT_DEGREE_TOLERANCE_MIN_DEGREES)
             {

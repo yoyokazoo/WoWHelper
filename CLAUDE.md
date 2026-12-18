@@ -900,7 +900,12 @@ of truth — edits should be made here, not in the WoW install directory.
   `"LEVEL_6_TIRISFAL_ZOMBIES_ROUTE"`; an NPC's inline route uses the NPC
   config's variable name, and `WowNPCConfiguration` has no `Name` of its own), `Waypoints`, `TraversalMethod` (`WowRoute.WaypointTraversalMethod`,
   `CIRCULAR`/`LINEAR` — defaults to `LINEAR`, so loop routes must set
-  `CIRCULAR` explicitly), `DistanceTolerance`, `MinimumLevel`, and `Zone` (`WowZone` enum,
+  `CIRCULAR` explicitly), `WalkingMethod` (`WowRoute.WaypointWalkingMethod`,
+  defaults to `SMOOTH`: walk through waypoints without stopping; `PRECISE`
+  stops at each one and turns in place before the next leg. Checked through
+  `WowRoute.ShouldStopAtWaypoint()`, because the dynamic routes
+  `GetRouteToTarget` stitches together can mix both, so they carry the
+  zone's PRECISE routes' waypoints in `PreciseWaypoints`), `DistanceTolerance`, `MinimumLevel`, and `Zone` (`WowZone` enum,
   still declared in `WowFarmingConfiguration.cs`) — see the zone ID
   note in the color-encoding contract above for how `Zone` ties to
   `WowWorldState.CurrentZone` — plus `Faction` (`WowFaction`,
