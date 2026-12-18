@@ -466,6 +466,7 @@ namespace WoWHelper.Code.WorldState
 
             Waypoints = new List<Vector2>
             {
+                new Vector2(28.92f, 72.71f),
                 new Vector2(28.81f, 69.99f),
                 new Vector2(28.79f, 69.22f),
                 new Vector2(28.80f, 68.61f),

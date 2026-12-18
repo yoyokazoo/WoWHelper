@@ -379,6 +379,12 @@ namespace WoWHelper
                     CurrentBattleRecoveryState = BattleRecoveryState.POST_BATTLE_RECOVERY;
                     EnteredBattleRecoveryTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
                     break;
+                case PlayerGoal.TRAIN:
+                case PlayerGoal.SELL:
+                case PlayerGoal.REPAIR:
+                    // Also restarts a trip interrupted by combat, since the fight may have moved us off the old route.
+                    CurrentInteractWithNPCState = InteractWithNPCState.PICK_NPC_TO_INTERACT_WITH;
+                    break;
             }
 
             await Task.CompletedTask;
