@@ -961,6 +961,62 @@ namespace WoWHelper.Code.WorldState
             },
         };
 
+        public static readonly WowRoute LEVEL_6_DUN_MOROGH_ANIMALS_ROUTE = new WowRoute
+        {
+            Name = "LEVEL_6_DUN_MOROGH_ANIMALS_ROUTE",
+            Zone = WowZone.DunMorogh,
+            Faction = WowFaction.ALLIANCE,
+            TraversalMethod = WowRoute.WaypointTraversalMethod.CIRCULAR,
+
+            Waypoints = new List<Vector2>
+            {
+                new Vector2(36.23f, 61.88f),
+                new Vector2(36.15f, 60.86f),
+                new Vector2(35.53f, 60.57f),
+                new Vector2(34.86f, 59.95f),
+                new Vector2(34.66f, 58.59f),
+                new Vector2(33.89f, 57.62f),
+                new Vector2(32.87f, 57.14f),
+                new Vector2(31.91f, 56.75f),
+                new Vector2(31.01f, 55.81f),
+                new Vector2(31.07f, 54.12f),
+                new Vector2(31.56f, 55.48f),
+                new Vector2(32.24f, 56.47f),
+                new Vector2(32.84f, 57.00f),
+                new Vector2(33.87f, 57.17f),
+                new Vector2(34.58f, 57.35f),
+                new Vector2(35.21f, 58.69f),
+                new Vector2(35.75f, 59.52f),
+                new Vector2(36.60f, 60.57f),
+                new Vector2(36.49f, 61.29f),
+            },
+        };
+
+        public static readonly WowRoute LEVEL_8_DUN_MOROGH_ANIMALS_ROUTE = new WowRoute
+        {
+            Name = "LEVEL_8_DUN_MOROGH_ANIMALS_ROUTE",
+            Zone = WowZone.DunMorogh,
+            Faction = WowFaction.ALLIANCE,
+            TraversalMethod = WowRoute.WaypointTraversalMethod.CIRCULAR,
+
+            Waypoints = new List<Vector2>
+            {
+                new Vector2(47.90f, 55.59f),
+                new Vector2(48.31f, 57.50f),
+                new Vector2(48.50f, 58.38f),
+                new Vector2(48.00f, 59.82f),
+                new Vector2(47.71f, 60.87f),
+                new Vector2(48.70f, 62.43f),
+                new Vector2(49.84f, 60.93f),
+                new Vector2(50.73f, 59.38f),
+                new Vector2(50.02f, 58.87f),
+                new Vector2(49.34f, 58.35f),
+                new Vector2(48.47f, 58.53f),
+                new Vector2(48.36f, 57.16f),
+                new Vector2(48.02f, 55.55f),
+            },
+        };
+
         #endregion
 
         #region Elwynn Forest

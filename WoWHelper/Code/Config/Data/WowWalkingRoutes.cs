@@ -222,6 +222,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.Teldrassil,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -241,6 +242,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.Teldrassil,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -258,6 +260,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.Teldrassil,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -272,6 +275,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.Teldrassil,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -289,6 +293,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.Teldrassil,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -596,6 +601,7 @@ namespace WoWHelper.Code.WorldState
                 new Vector2(35.31f, 64.11f),
                 new Vector2(35.36f, 62.27f),
                 new Vector2(35.70f, 61.86f),
+                new Vector2(36.23f, 61.88f),
                 new Vector2(37.07f, 62.26f),
                 new Vector2(38.27f, 62.82f),
                 new Vector2(39.41f, 63.72f),

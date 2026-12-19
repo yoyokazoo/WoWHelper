@@ -39,9 +39,9 @@ namespace WoWHelper.Code.WorldState
             },
         };
 
-        public static readonly WowLevelingConfiguration LEVEL_7_THRU_10 = new WowLevelingConfiguration
+        public static readonly WowLevelingConfiguration LEVEL_6_THRU_8 = new WowLevelingConfiguration
         {
-            Levels = new List<int> { 6, 7, 8, 9, 10 },
+            Levels = new List<int> { 6, 7 },
 
             FarmingConfigs = new List<WowFarmingConfiguration>
             {
@@ -49,6 +49,21 @@ namespace WoWHelper.Code.WorldState
                 WowFarmingConfigs.LEVEL_6_MULGORE_BATTLEBOARS,
                 WowFarmingConfigs.LEVEL_6_TIRISFAL_ZOMBIES,
                 WowFarmingConfigs.LEVEL_7_TELDRASSIL_ANIMALS,
+                WowFarmingConfigs.LEVEL_6_DUN_MOROGH_ANIMALS
+            },
+        };
+
+        public static readonly WowLevelingConfiguration LEVEL_8_THRU_10 = new WowLevelingConfiguration
+        {
+            Levels = new List<int> { 8, 9, 10 },
+
+            FarmingConfigs = new List<WowFarmingConfiguration>
+            {
+                WowFarmingConfigs.LEVEL_6_DUROTAR_BOAR_RAZOR_HILL_LOOP,
+                WowFarmingConfigs.LEVEL_6_MULGORE_BATTLEBOARS,
+                WowFarmingConfigs.LEVEL_6_TIRISFAL_ZOMBIES,
+                WowFarmingConfigs.LEVEL_7_TELDRASSIL_ANIMALS,
+                WowFarmingConfigs.LEVEL_8_DUN_MOROGH_ANIMALS
             },
         };
 

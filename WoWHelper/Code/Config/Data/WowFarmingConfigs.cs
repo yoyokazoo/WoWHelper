@@ -304,6 +304,18 @@ namespace WoWHelper.Code.WorldState
             TargetMacroMobNames = "Small, Frostmane",
         };
 
+        public static readonly WowFarmingConfiguration LEVEL_6_DUN_MOROGH_ANIMALS = new WowFarmingConfiguration
+        {
+            Route = WowFarmingRoutes.LEVEL_6_DUN_MOROGH_ANIMALS_ROUTE,
+            TargetMacroMobNames = "Crag,Juvenile,Young",
+        };
+
+        public static readonly WowFarmingConfiguration LEVEL_8_DUN_MOROGH_ANIMALS = new WowFarmingConfiguration
+        {
+            Route = WowFarmingRoutes.LEVEL_8_DUN_MOROGH_ANIMALS_ROUTE,
+            TargetMacroMobNames = "Crag,Large,Ice,Snow",
+        };
+
         #endregion
 
         #region Levels 1-10 Zephras Isle
