@@ -324,7 +324,12 @@ namespace WoWHelper
                 await WowInput.PressKey(WowInput.START_ATTACK);
                 // Losing Charge range mid-walk means the target's no longer engageable
                 // (e.g. it moved/evaded), so stop walking rather than keep chasing it.
-                await Player.WalkIntoMeleeRangeTask(giveUpCondition: () => !ClassState.CanChargeTarget);
+                // Don't fall through to CanEngageTarget() on failure: after a timeout it would
+                // read stale state from before the target was cleared.
+                if (!await Player.WalkIntoMeleeRangeTask(giveUpCondition: () => !ClassState.CanChargeTarget))
+                {
+                    return false;
+                }
                 //await WowInput.PressKey(WowInput.START_ATTACK);
             }
             else if (location.EngageMethod == EngagementMethod.Charge)

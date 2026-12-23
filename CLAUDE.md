@@ -743,7 +743,8 @@ of truth — edits should be made here, not in the WoW install directory.
   `PlayerGoal.FIGHT` to reset per-fight state. The emergency check lives on
   the base too: `EmergencyTask()` (called from each `SingleCombatTask()`)
   fires once per fight on `TOO_MANY_ATTACKERS_THRESHOLD`/`EMERGENCY_HP_THRESHOLD`,
-  sends one "emergency situation" Slack alert, triggers logout, and runs the
+  sends one "emergency situation" Slack alert plus a fire-and-forget
+  full-screen screenshot (`SlackFileUploadWorkaround`), triggers logout, and runs the
   virtual `EmergencyActionTask()` — dynamite + target dummy by default,
   Retaliation on Warrior. Shared timers stay on
   `WowPlayer` and are stamped by the shared tasks themselves
@@ -764,7 +765,8 @@ of truth — edits should be made here, not in the WoW install directory.
   small sub-state machine (`StuckRecoveryState`: `NOT_STUCK` → `JUMPED` →
   `WIGGLED_LEFT` → `WIGGLED_RIGHT` → `GAVE_UP`, one step per
   `WowPathfinding.STATIONARY_MILLIS_*` threshold), called at the top of the walk
-  helpers (`WalkToWaypointTask`, `WalkToTargetMarkerTask`) rather than being a
+  helpers (`WalkToWaypointTask`, `WalkToTargetMarkerTask`, `CrossZoneTask`) and
+  on each pass of `WalkIntoMeleeRangeTask`'s own loop, rather than being a
   state in any goal's enum — so every walking state gets it, and it only runs
   while walking. "Stationary" = within `MEANINGFUL_LOCATION_CHANGE_AMOUNT` of the
   anchor point. If it goes `STUCK_CHECK_STALE_MILLIS` without being called (we
@@ -822,7 +824,11 @@ of truth — edits should be made here, not in the WoW install directory.
   forward on a heading that's now backwards; otherwise, if it's merely
   drifted outside the finer `TARGET_FACING_CONE_DEGREES` cone (ordinary
   gradual drift), it re-turns via `TurnToFaceTargetMarkerTask` without
-  interrupting the walk. None of this is tuned against live testing yet.
+  interrupting the walk. If it hits its 15s timeout without entering combat, it
+  calls `AbandonEngageTargetTask` (`WowCommonCombatTasks.cs`: clear the target,
+  suppress engaging for `LINE_OF_SIGHT_RETARGET_SUPPRESS_MILLIS`), so the bot
+  goes back to its route instead of retrying the same unreachable mob. None of
+  this is tuned against live testing yet.
   `PathfindingLoopTask` also uses the marker while walking the waypoint route:
   once every `PATHFINDING_TARGET_MARKER_SCAN_INTERVAL_MILLIS` (1s — a full
   screen capture, so deliberately slower than the 200ms cadence above) it
