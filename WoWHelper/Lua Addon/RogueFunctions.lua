@@ -1,7 +1,7 @@
 ------------------------------------------------------------
 -- Rogue-specific game-state checks, and Rogue's Class pixel-row field
 -- lists (ROGUE_CLASS_BOOL_ONE/TWO_FIELDS), decoded on the C# side by
--- WowRogueClassState in the same order. Stub -- only CanThrowAtTarget so far.
+-- WowRogueClassState in the same order. Stub -- only CanThrowAtTarget and combo points so far.
 ------------------------------------------------------------
 
 -- Class trainer spells -- same shape as WARRIOR_TRAINER_SPELLS
@@ -141,8 +141,60 @@ function CanThrowAtTarget()
     return SpellIsInRangeAndCooledDown(2764)
 end
 
+-- Combo points on the current target (0-5; 0 with no target). Classic Era
+-- keeps combo points per target and still has GetComboPoints(unit, target);
+-- newer clients removed it in favor of UnitPower's ComboPoints power type
+-- (4), so fall back to that. Returns 0 (with a one-time print) if the value
+-- comes back secret -- we couldn't do the math to encode it -- so a secret
+-- read shows up in chat instead of silently reading as 0 forever.
+COMBO_POINTS_DEBUG = false
+local comboPointsSecretReported = false
+local lastDebugComboPoints = nil
+
+function GetTargetComboPoints()
+    if not UnitExists("target") then
+        return 0
+    end
+
+    local points
+    if GetComboPoints then
+        points = GetComboPoints("player", "target")
+    else
+        local comboPowerType = (Enum and Enum.PowerType and Enum.PowerType.ComboPoints) or 4
+        points = UnitPower("player", comboPowerType)
+    end
+
+    if IsAnySecretValue(points) then
+        if not comboPointsSecretReported then
+            comboPointsSecretReported = true
+            print("|cffff4040YoyokazooUI: combo points came back secret; reading as 0.|r")
+        end
+        return 0
+    end
+
+    points = tonumber(points) or 0
+    if COMBO_POINTS_DEBUG and points ~= lastDebugComboPoints then
+        lastDebugComboPoints = points
+        print(string.format("YoyokazooUI combo points: %d (via %s)", points,
+            GetComboPoints and "GetComboPoints" or "UnitPower"))
+    end
+    return math.max(0, math.min(7, points))
+end
+
+-- GetTargetComboPoints() as a 3-bit unsigned number across three consecutive
+-- bool boxes, low bit first (C#: PixelRowBits.UInt(2, 3)).
+local function TargetComboPointsBit(bitIndex)
+    return math.floor(GetTargetComboPoints() / 2^bitIndex) % 2 == 1
+end
+function TargetComboPointsBit0() return TargetComboPointsBit(0) end
+function TargetComboPointsBit1() return TargetComboPointsBit(1) end
+function TargetComboPointsBit2() return TargetComboPointsBit(2) end
+
 ROGUE_CLASS_BOOL_ONE_FIELDS = {
     "CanThrowAtTarget",                 --  1 (R1)
+    "TargetComboPointsBit0",            --  2 (R2) combo points, bit 0
+    "TargetComboPointsBit1",            --  3 (R3) combo points, bit 1
+    "TargetComboPointsBit2",            --  4 (R4) combo points, bit 2
 }
 
 ROGUE_CLASS_BOOL_TWO_FIELDS = {}

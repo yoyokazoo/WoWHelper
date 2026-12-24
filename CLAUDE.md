@@ -679,7 +679,13 @@ spells, UNTESTED) in `GetGCDProbeSpell()`. Rogue lists `CanThrowAtTarget`
 as ClassBoolOne box 1 (Throw, 2764 — Rogues pull with an unlimited-ammo
 thrown weapon instead of a bow/gun, so no ammo check; same shape as Warrior's
 `CanShootTarget`, UNTESTED), decoded into `WowRogueClassState` and read by
-`WowRogueHandler.CanEngageTarget()`; Rogue also has macros (`ROGUE_MACROS`:
+`WowRogueHandler.CanEngageTarget()`; boxes 2-4 carry the target's combo
+points as a 3-bit unsigned number, low bit first (`GetTargetComboPoints()` →
+`TargetComboPointsBit0-2`: `GetComboPoints("player", "target")`, falling back
+to `UnitPower`'s ComboPoints type where that global is gone; a secret value
+reads 0 with a one-time chat print; `COMBO_POINTS_DEBUG` prints each change),
+decoded via `PixelRowBits.UInt(2, 3)` into `WowRogueClassState.ComboPoints`.
+Nothing consumes it yet; Rogue also has macros (`ROGUE_MACROS`:
 "2 SS" Sinister Strike/shift-Throw, "3 Exe" Eviscerate/shift-Slice and Dice, "7 SHIT" Evasion + Elune's Light,
 pressed as `SHIFT_EMERGENCY` by its `EmergencyActionTask()`).
 Paladin/Hunter have empty class rows and

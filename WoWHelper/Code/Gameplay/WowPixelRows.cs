@@ -133,6 +133,11 @@ namespace WoWHelper
         // byteIndex 0-2: boxes 1-8, 9-16, 17-24 (Lua: EncodeBytes' three arguments in order).
         public int Byte(int byteIndex) => (int)((Value >> (8 * byteIndex)) & 0xFF);
 
+        // An unsigned number packed into boxCount consecutive bool boxes starting at firstBox
+        // (1-based), lowest bit in firstBox -- e.g. Rogue's combo points (RogueFunctions.lua's
+        // TargetComboPointsBit0-2).
+        public int UInt(int firstBox, int boxCount) => (int)((Value >> (firstBox - 1)) & ((1u << boxCount) - 1));
+
         // Lua: EncodeFixedPoint.
         public float FixedPoint => Value / (float)(1 << WowPixelRows.FixedPointFractionBits);
     }

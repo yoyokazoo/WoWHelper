@@ -7,6 +7,9 @@ namespace WoWHelper
     {
         public bool CanThrowAtTarget { get; private set; }
 
+        // Combo points on the current target, 0-5 (0 with no target).
+        public int ComboPoints { get; private set; }
+
         public override void UpdateFromBitmap(Bitmap bmp)
         {
             Initialized = true;
@@ -14,6 +17,7 @@ namespace WoWHelper
             PixelRowBits one = WowPixelRows.ReadBits(bmp, PixelRow.ClassBoolOne);
 
             CanThrowAtTarget = one[1];
+            ComboPoints = one.UInt(2, 3);
         }
     }
 }
