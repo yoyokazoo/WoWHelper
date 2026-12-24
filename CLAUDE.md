@@ -681,7 +681,7 @@ thrown weapon instead of a bow/gun, so no ammo check; same shape as Warrior's
 `CanShootTarget`, UNTESTED), decoded into `WowRogueClassState` and read by
 `WowRogueHandler.CanEngageTarget()`; boxes 2-4 carry the target's combo
 points as a 3-bit unsigned number, low bit first (`GetTargetComboPoints()` →
-`TargetComboPointsBit0-2`: `GetComboPoints("player", "target")`, falling back
+`TargetComboPointsBit0-2`: `GetComboPoints("player", "target")` (confirmed live), falling back
 to `UnitPower`'s ComboPoints type where that global is gone; a secret value
 reads 0 with a one-time chat print; `COMBO_POINTS_DEBUG` prints each change),
 decoded via `PixelRowBits.UInt(2, 3)` into `WowRogueClassState.ComboPoints`.

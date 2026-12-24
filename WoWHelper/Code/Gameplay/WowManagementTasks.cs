@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using WindowsGameAutomationTools.Images;
 using WindowsGameAutomationTools.Slack;
 using WoWHelper.Code;
+using WoWHelper.Code.Gameplay;
 using WoWHelper.Code.WorldState;
 using WoWHelper.Shared;
 using static WoWHelper.Code.WowPlayerStates;
@@ -537,6 +538,8 @@ namespace WoWHelper
             // Fewest zone crossings first, so an NPC in the current zone always wins.
             var validNPCs = WowNPCConfigs.ALL_NPCS
                 .Where(npc => npc.Roles.HasFlag(requiredRoles) &&
+                    // Unknown = class-agnostic NPC (merchants etc.); class trainers only match their own class.
+                    (npc.Class == WowCombatConfiguration.Unknown || npc.Class == CombatConfiguration) &&
                     npc.MaximumLevel >= WorldState.PlayerLevel &&
                     npc.Route.Faction.AllowsPlayer(WorldState.PlayerIsHorde))
                 .Select(npc => new

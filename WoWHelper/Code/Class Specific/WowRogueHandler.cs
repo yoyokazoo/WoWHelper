@@ -36,6 +36,9 @@ namespace WoWHelper
         private const int SINISTER_STRIKE_COST = 45;
         private const int EVISCERATE_COST = 45;
 
+        // Only cast if target HP is <= this per combo point
+        private static readonly int[] EVISCERATE_HP_THRESHOLDS = new[] { -1, -1, 30, 50, 70, 100};
+
         #endregion
 
         #region State
@@ -70,7 +73,16 @@ namespace WoWHelper
                 return;
             }
 
-            if (ShouldCastSinisterStrike())
+            // Same pattern as warrior, keep the cost checks separate from the ShouldCast checks
+            // so we wait for energy rather than falling through to the cheapest option
+            if (ShouldCastEviscerate())
+            {
+                if (WorldState.ResourcePercent >= EVISCERATE_COST)
+                {
+                    await WowInput.PressKey(Input.EVISCERATE);
+                }
+            }
+            else if (ShouldCastSinisterStrike())
             {
                 if (WorldState.ResourcePercent >= SINISTER_STRIKE_COST)
                 {
@@ -82,6 +94,11 @@ namespace WoWHelper
         private bool ShouldCastSinisterStrike()
         {
             return true;
+        }
+
+        private bool ShouldCastEviscerate()
+        {
+            return WorldState.TargetHpPercent <= EVISCERATE_HP_THRESHOLDS[ClassState.ComboPoints];
         }
 
         public override async Task<bool> PostBattleRecoveryTask()
