@@ -145,10 +145,17 @@ namespace WoWHelper
                 return false;
             }
 
-            Console.WriteLine($"Target unreachable while trying to engage (notInLineOfSight {WorldState.NotInLineOfSight}, noPathAvailable {WorldState.NoPathAvailable}) -- clearing target and suppressing retarget for a bit");
+            await AbandonEngageTargetTask($"Target unreachable while trying to engage (notInLineOfSight {WorldState.NotInLineOfSight}, noPathAvailable {WorldState.NoPathAvailable})");
+            return true;
+        }
+
+        // Clears the target and holds off engaging/chasing for LINE_OF_SIGHT_RETARGET_SUPPRESS_MILLIS,
+        // so we make some progress along the route before trying again.
+        public async Task AbandonEngageTargetTask(string reason)
+        {
+            Console.WriteLine($"{reason} -- clearing target and suppressing retarget for a bit");
             await WowInput.PressKeyWithShift(WowInput.SHIFT_CLEAR_TARGET);
             LastLineOfSightBailoutTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            return true;
         }
 
         public async Task<bool> StartAttackTask()

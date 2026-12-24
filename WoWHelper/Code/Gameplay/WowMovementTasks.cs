@@ -598,8 +598,12 @@ namespace WoWHelper
         //   2. Otherwise, has it drifted outside the finer TARGET_FACING_CONE_DEGREES cone?
         //      If so, re-turn via TurnToFaceTargetMarkerTask (without stopping the walk --
         //      this is normal gradual drift, not an overshoot) before continuing.
-        // Returns false (and stops walking) if the marker is lost for too long, if we time
-        // out without ever entering combat, or if the caller's optional giveUpCondition
+        // Also ticks StuckDetector every iteration, like the other walk helpers.
+        //
+        // Returns false (and stops walking) if the marker is lost for too long, if stuck
+        // recovery gave up, if we time out without ever entering combat (which also abandons
+        // the target, so we don't go straight back at something we can't reach), or if the
+        // caller's optional giveUpCondition
         // (checked every iteration, after each world-state update) reads true -- e.g.
         // Warrior gives up once the target is no longer chargeable.
         public async Task<bool> WalkIntoMeleeRangeTask(Func<bool> giveUpCondition = null)
@@ -630,6 +634,24 @@ namespace WoWHelper
                     {
                         Console.WriteLine($"DEBUG WalkIntoMeleeRangeTask: [{iteration}] caller's giveUpCondition hit, giving up");
                         return false;
+                    }
+
+                    await StuckDetector.ExecuteTask();
+                    if (StuckDetector.TookRecoveryAction)
+                    {
+                        if (LogoutTriggered)
+                        {
+                            return false;
+                        }
+
+                        // A wiggle releases the forward key and moves us relative to the target,
+                        // so resume walking and forget which side of us it was on.
+                        if (!WalkingForward)
+                        {
+                            await StartWalkForwardTask();
+                        }
+                        wasInFrontOfPlayer = null;
+                        continue;
                     }
 
                     var marker = WowScreenCapture.FindTargetMarkerOnScreen(ScreenConfiguration);
@@ -686,7 +708,15 @@ namespace WoWHelper
                 await EndWalkForwardTask();
             }
 
-            Console.WriteLine("DEBUG WalkIntoMeleeRangeTask: timed out before getting close enough");
+            // A recovery wiggle can run past the deadline, so make sure we didn't get pulled into
+            // combat during it before dropping the target.
+            await UpdateWorldStateAsync();
+            if (WorldState.IsInCombat)
+            {
+                return true;
+            }
+
+            await AbandonEngageTargetTask("WalkIntoMeleeRangeTask timed out before getting close enough");
             return false;
         }
 

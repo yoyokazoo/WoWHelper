@@ -7,10 +7,11 @@ namespace WoWHelper
 {
     // Stuck detection/recovery while walking: jump -> wiggle left -> wiggle right -> give up,
     // one step per WowPathfinding.STATIONARY_MILLIS_* threshold. A state machine but not a
-    // goal: it's a monitor that runs alongside walking, ticked from the top of every walk
-    // helper (WowPlayer.WalkToWaypointTask, WalkToTargetMarkerTask, CrossZoneTask), so it
-    // only ever runs while we're actually trying to walk, and standing still anywhere else
-    // never counts as stuck. One instance, WowPlayer.StuckDetector.
+    // goal: it's a monitor that runs alongside walking, ticked from every walk helper
+    // (WowPlayer.WalkToWaypointTask, WalkToTargetMarkerTask, CrossZoneTask,
+    // WalkIntoMeleeRangeTask), so it only ever runs while we're actually trying to walk,
+    // and standing still anywhere else never counts as stuck. One instance,
+    // WowPlayer.StuckDetector.
     public class WowStuckDetector : WowStateMachine<WowStuckDetector.StuckRecoveryState>
     {
         public enum StuckRecoveryState

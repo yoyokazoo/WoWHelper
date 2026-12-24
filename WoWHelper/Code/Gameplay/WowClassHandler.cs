@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Threading.Tasks;
 using WoWHelper.Code;
 using WoWHelper.Code.Gameplay;
+using WoWHelper.Shared;
 
 namespace WoWHelper
 {
@@ -52,6 +53,11 @@ namespace WoWHelper
             EmergencyActionTaken = true;
             string warningMessage = tooManyAttackers ? "TOO MANY ATTACKERS HELP" : $"Emergency HP Threshold hit ({WorldState.PlayerHpPercent})";
             Player.SetLogoutVariablesAndSlack($"Got into an emergency situation ({warningMessage}), logging off for safety");
+
+            // Full-screen (no crop) screenshot for debugging what went wrong. Fire-and-forget:
+            // the capture runs synchronously before the method's first await, so it shows this
+            // exact moment, and only the upload continues in the background.
+            _ = SlackFileUploadWorkaround.UploadScreenshotToChannelAsync(title: $"Emergency: {warningMessage}");
 
             await EmergencyActionTask();
             return true;
