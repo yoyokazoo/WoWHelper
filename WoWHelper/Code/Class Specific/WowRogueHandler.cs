@@ -17,7 +17,16 @@ namespace WoWHelper
 
         private static class Input
         {
+            // "2 SS" macro (ROGUE_MACROS, RogueFunctions.lua)
             public const Keys SINISTER_STRIKE = Keys.D2;
+            public const Keys SHIFT_THROW = Keys.D2;
+
+            // "3 Exe" macro
+            public const Keys EVISCERATE = Keys.D3;
+            public const Keys SHIFT_SLICE_AND_DICE = Keys.D3;
+
+            // "7 SHIT" macro -- no modifier conditions, so shift+7 casts it too
+            public const Keys SHIFT_EMERGENCY = Keys.D7;
         }
 
         #endregion
@@ -91,7 +100,7 @@ namespace WoWHelper
             var location = Player.FarmingLocationConfiguration;
 
             await Player.TurnToFaceTargetMarkerTask();
-            await WowInput.PressKeyWithShift(Input.SHIFT_SHOOT);
+            await WowInput.PressKeyWithShift(Input.SHIFT_THROW);
 
             return CanEngageTarget();
         }
@@ -120,7 +129,7 @@ namespace WoWHelper
         protected override async Task EmergencyActionTask()
         {
             await Player.WaitForGlobalCooldownTask();
-            await WowInput.PressKeyWithShift(Input.SHIFT_RETALIATION);
+            await WowInput.PressKeyWithShift(Input.SHIFT_EMERGENCY);
         }
 
         #endregion

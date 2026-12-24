@@ -671,10 +671,13 @@ spells, UNTESTED) in `GetGCDProbeSpell()`. Rogue lists `CanThrowAtTarget`
 as ClassBoolOne box 1 (Throw, 2764 — Rogues pull with an unlimited-ammo
 thrown weapon instead of a bow/gun, so no ammo check; same shape as Warrior's
 `CanShootTarget`, UNTESTED), decoded into `WowRogueClassState` and read by
-`WowRogueHandler.CanEngageTarget()`. Paladin/Hunter have empty class rows and
+`WowRogueHandler.CanEngageTarget()`; Rogue also has macros (`ROGUE_MACROS`:
+"2 SS" Sinister Strike/shift-Throw, "3 Exe" Eviscerate/shift-Slice and Dice, "7 SHIT" Evasion + Elune's Light,
+pressed as `SHIFT_EMERGENCY` by its `EmergencyActionTask()`).
+Paladin/Hunter have empty class rows and
 `CanEngageTarget()` returns `false`. Every stub's
 `ExecuteEngageTask()`/`SingleCombatTask()` throws `NotImplementedException`;
-Rogue overrides `ResourceIsMana` to `false`. None of them has a talent build, auto-equip stat weights or macros yet, and only Rogue, Druid, Paladin, Hunter, Priest and Mage have a trainer
+Rogue overrides `ResourceIsMana` to `false`. None of them has a talent build or auto-equip stat weights yet, none but Rogue has macros, and only Rogue, Druid, Paladin, Hunter, Priest and Mage have a trainer
 table (`ROGUE_TRAINER_SPELLS`/`DRUID_TRAINER_SPELLS`/`PALADIN_TRAINER_SPELLS`/`HUNTER_TRAINER_SPELLS`/`PRIEST_TRAINER_SPELLS`/`MAGE_TRAINER_SPELLS`).
 
 The `Screen.PrimaryScreen.Bounds`-based per-resolution lookup

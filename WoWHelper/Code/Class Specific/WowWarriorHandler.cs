@@ -29,7 +29,7 @@ namespace WoWHelper
             public const Keys SHIFT_OVERPOWER = Keys.D6;
 
             public const Keys EXECUTE = Keys.D7;
-            public const Keys SHIFT_RETALIATION = Keys.D7;
+            public const Keys SHIFT_EMERGENCY = Keys.D7;
         }
 
         #endregion
@@ -386,7 +386,7 @@ namespace WoWHelper
         {
             // cast retaliation once GCD is cooled down
             await Player.WaitForGlobalCooldownTask();
-            await WowInput.PressKeyWithShift(Input.SHIFT_RETALIATION);
+            await WowInput.PressKeyWithShift(Input.SHIFT_EMERGENCY);
         }
 
         private async Task<bool> StartOfCombatBerserkerRage()

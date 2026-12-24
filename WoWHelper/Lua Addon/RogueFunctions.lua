@@ -147,4 +147,20 @@ ROGUE_CLASS_BOOL_ONE_FIELDS = {
 
 ROGUE_CLASS_BOOL_TWO_FIELDS = {}
 
-ROGUE_MACROS = {}
+ROGUE_MACROS = {
+    { name = "2 SS", lines = {
+        "#showtooltip [nomod] Sinister Strike; Throw",
+        "/cast [nomod] Sinister Strike",
+        "/cast [mod:shift] Throw",
+    } },
+    { name = "3 Exe", lines = {
+        "#showtooltip [nomod] Eviscerate; Slice and Dice",
+        "/cast [nomod] Eviscerate",
+        "/cast [mod:shift] Slice and Dice",
+    } },
+    { name = "7 SHIT", lines = {
+        "#showtooltip Evasion",
+        "/cast Evasion",
+        "/cast Elune's Light",
+    } },
+}
