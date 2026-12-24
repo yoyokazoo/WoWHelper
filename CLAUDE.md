@@ -685,7 +685,7 @@ pressed as `SHIFT_EMERGENCY` by its `EmergencyActionTask()`).
 Paladin/Hunter have empty class rows and
 `CanEngageTarget()` returns `false`. Every stub's
 `ExecuteEngageTask()`/`SingleCombatTask()` throws `NotImplementedException`;
-Rogue overrides `ResourceIsMana` to `false`. None of them has a talent build or auto-equip stat weights yet, none but Rogue has macros, and only Rogue, Druid, Paladin, Hunter, Priest and Mage have a trainer
+Rogue overrides `ResourceIsMana` to `false`. None of them has a talent build yet (their auto-equip stat weights are generic placeholders), none but Rogue has macros, and only Rogue, Druid, Paladin, Hunter, Priest and Mage have a trainer
 table (`ROGUE_TRAINER_SPELLS`/`DRUID_TRAINER_SPELLS`/`PALADIN_TRAINER_SPELLS`/`HUNTER_TRAINER_SPELLS`/`PRIEST_TRAINER_SPELLS`/`MAGE_TRAINER_SPELLS`).
 
 The `Screen.PrimaryScreen.Bounds`-based per-resolution lookup
@@ -1460,7 +1460,9 @@ of truth — edits should be made here, not in the WoW install directory.
   deliberately left manual); required level must be met and the armor
   type's proficiency passive known (`ARMOR_PROFICIENCY_SPELL_BY_SUBCLASS`,
   via `IsPlayerSpell`). "Better" = strictly higher `GetItemEquipScore()`, a
-  per-class weighted sum over `GetItemStats()` (`AUTO_EQUIP_STAT_WEIGHTS`);
+  per-class weighted sum over `GetItemStats()` (`AUTO_EQUIP_STAT_WEIGHTS`, all 9
+classes — a class missing from it scores every item 0 and never upgrades
+gear, which `/yyequip` warns about);
   rings compare against whichever equipped ring scores worse. One item per
   call — the equip fires `BAG_UPDATE_DELAYED`, which (debounced 0.5s,
   `ScheduleAutoEquipScan()`) re-runs it, as do `PLAYER_REGEN_ENABLED` and

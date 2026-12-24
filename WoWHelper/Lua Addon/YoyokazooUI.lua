@@ -1286,6 +1286,11 @@ SLASH_YYEQUIP1 = "/yyequip"
 SlashCmdList["YYEQUIP"] = function()
     print("YoyokazooUI: auto-equip dry run --")
     print("  autoEquipUpgrades (/yyconfig) = " .. tostring(IsAutoEquipUpgradesEnabled()))
+    local hasWeights, classFile = HasAutoEquipStatWeights()
+    if not hasWeights then
+        print("  WARNING: no AUTO_EQUIP_STAT_WEIGHTS entry for class " .. tostring(classFile) ..
+            " -- every item scores 0, so gear is never upgraded (bags still are)")
+    end
 
     local wasDebug = AUTO_EQUIP_DEBUG
     AUTO_EQUIP_DEBUG = true

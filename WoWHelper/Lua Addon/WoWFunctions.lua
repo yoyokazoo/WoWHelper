@@ -1767,7 +1767,7 @@ local AUTO_EQUIP_STAT_WEIGHTS = {
         ITEM_MOD_AGILITY_SHORT = 0.7,
         ITEM_MOD_STAMINA_SHORT = 0.6,
         ITEM_MOD_SPIRIT_SHORT = 0.05,
-        RESISTANCE0_NAME = 0.02,
+        RESISTANCE0_NAME = 0,
     },
     SHAMAN = {
         ITEM_MOD_STRENGTH_SHORT = 1.0,
@@ -1775,15 +1775,70 @@ local AUTO_EQUIP_STAT_WEIGHTS = {
         ITEM_MOD_STAMINA_SHORT = 0.6,
         ITEM_MOD_INTELLECT_SHORT = 0.5,
         ITEM_MOD_SPIRIT_SHORT = 0.2,
-        RESISTANCE0_NAME = 0.02,
+        RESISTANCE0_NAME = 0,
     },
     WARLOCK = {
         ITEM_MOD_STAMINA_SHORT = 1.0,
         ITEM_MOD_INTELLECT_SHORT = 0.8,
         ITEM_MOD_SPIRIT_SHORT = 0.6,
-        RESISTANCE0_NAME = 0.01,
+        RESISTANCE0_NAME = 0,
+    },
+    -- The classes below are still stubs on the bot side, so these are
+    -- generic leveling weights (melee Rogue/Paladin, Agility Hunter, caster
+    -- Priest/Mage, hybrid Druid) -- revisit once each class's play style is
+    -- actually implemented.
+    ROGUE = {
+        ITEM_MOD_AGILITY_SHORT = 1.0,
+        ITEM_MOD_STRENGTH_SHORT = 0.5,
+        ITEM_MOD_STAMINA_SHORT = 0.6,
+        ITEM_MOD_SPIRIT_SHORT = 0.05,
+        RESISTANCE0_NAME = 0,
+    },
+    PALADIN = {
+        ITEM_MOD_STRENGTH_SHORT = 1.0,
+        ITEM_MOD_AGILITY_SHORT = 0.5,
+        ITEM_MOD_STAMINA_SHORT = 0.6,
+        ITEM_MOD_INTELLECT_SHORT = 0.4,
+        ITEM_MOD_SPIRIT_SHORT = 0.2,
+        RESISTANCE0_NAME = 0,
+    },
+    HUNTER = {
+        ITEM_MOD_AGILITY_SHORT = 1.0,
+        ITEM_MOD_STAMINA_SHORT = 0.6,
+        ITEM_MOD_INTELLECT_SHORT = 0.3,
+        ITEM_MOD_STRENGTH_SHORT = 0.1,
+        ITEM_MOD_SPIRIT_SHORT = 0.1,
+        RESISTANCE0_NAME = 0,
+    },
+    PRIEST = {
+        ITEM_MOD_INTELLECT_SHORT = 1.0,
+        ITEM_MOD_STAMINA_SHORT = 0.8,
+        ITEM_MOD_SPIRIT_SHORT = 0.8,
+        RESISTANCE0_NAME = 0,
+    },
+    MAGE = {
+        ITEM_MOD_INTELLECT_SHORT = 1.0,
+        ITEM_MOD_STAMINA_SHORT = 0.8,
+        ITEM_MOD_SPIRIT_SHORT = 0.5,
+        RESISTANCE0_NAME = 0,
+    },
+    DRUID = {
+        ITEM_MOD_STAMINA_SHORT = 0.8,
+        ITEM_MOD_INTELLECT_SHORT = 0.7,
+        ITEM_MOD_STRENGTH_SHORT = 0.6,
+        ITEM_MOD_AGILITY_SHORT = 0.5,
+        ITEM_MOD_SPIRIT_SHORT = 0.5,
+        RESISTANCE0_NAME = 0,
     },
 }
+
+-- Whether the player's class has an AUTO_EQUIP_STAT_WEIGHTS entry. Without
+-- one every item scores 0, so no gear upgrade is ever found (bags still
+-- work); /yyequip calls this to say so plainly.
+function HasAutoEquipStatWeights()
+    local _, classFile = UnitClass("player")
+    return AUTO_EQUIP_STAT_WEIGHTS[classFile] ~= nil, classFile
+end
 
 local function PlayerKnowsSpellId(spellId)
     if IsPlayerSpell then
@@ -1803,6 +1858,7 @@ function GetItemEquipScore(itemLink)
     local _, classFile = UnitClass("player")
     local weights = AUTO_EQUIP_STAT_WEIGHTS[classFile]
     if not weights then
+        AutoEquipDebugPrint("    " .. itemLink .. " score=0 (no stat weights for class " .. tostring(classFile) .. ")")
         return 0
     end
 
