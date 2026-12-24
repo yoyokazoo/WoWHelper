@@ -290,7 +290,14 @@ the exact tick the miss fired. Consumed by `MeleeMakeSureWeAreAttackingEnemyTask
 (`WowCommonCombatTasks.cs`) as part of its "this target is stuck, back off/clear
 it" checks.
 
-B2-B4 are `RESERVED` — formerly per-class "is the player X" bits
+B2 is `WowWorldState.HasTarget` (`HasTarget()`, `WoWFunctions.lua`:
+`UnitExists("target")` — any target at all, hostile/friendly/dead). Nothing
+on the C# side consumes it yet; the intended use is never pressing
+`/startattack` without a target, since with none it picks the nearest enemy
+in front of us (how a cleared Rogue throw-pull ended up attacking an
+unrelated mob).
+
+B3-B4 are `RESERVED`. B2-B4 were per-class "is the player X" bits
 (Warrior/Mage/Shaman, plus Warlock in `MultiBoolTwo`'s R4), retired when
 support expanded to all 9 classes and one bit per class no longer fit.
 

@@ -44,6 +44,8 @@ namespace WoWHelper
         public bool IsCurrentlyCasting { get; private set; }
         public bool EnemyNameplatesAreTurnedOn { get; private set; }
         public bool CurrentTargetInCombatWithUs { get; private set; }
+        // MultiBoolOne box 18 (B2). We have any target at all (HasTarget(), UnitExists("target")).
+        public bool HasTarget { get; private set; }
         public bool IsTargetCasterMob { get; private set; }
         public bool IsTargetRunnerMob { get; private set; }
         public bool IsTargetFireImmune { get; private set; }
@@ -251,7 +253,9 @@ namespace WoWHelper
             // across.
             TargetRecentlyEvaded = bits[17];
 
-            // 18-20 reserved (formerly class bits -- see PlayerClass).
+            HasTarget = bits[18];
+
+            // 19-20 reserved (formerly class bits -- see PlayerClass).
 
             PlayerIsPoisoned = bits[21];
             PlayerIsDiseased = bits[22];

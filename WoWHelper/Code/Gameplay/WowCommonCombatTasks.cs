@@ -114,7 +114,7 @@ namespace WoWHelper
                 if (!WorldState.CurrentTargetInCombatWithUs || (WorldState.CurrentTargetInCombatWithUs && WorldState.AttackerCount > 1))
                 {
                     Console.WriteLine($"tooFarAway || invalidTarget || outOfRange || notInLineOfSight, WorldState.CurrentTargetInCombatWithUs {WorldState.CurrentTargetInCombatWithUs}, WorldState.AttackerCount {WorldState.AttackerCount}");
-                    await WowInput.PressKeyWithShift(WowInput.SHIFT_CLEAR_TARGET);
+                    await ClearTargetTask();
 
                     // if it's actually too far away, waiting a bit won't matter
                     // if we have mistargeted something far away, give the attacker a bit of time to hit us before /startattack,
@@ -125,13 +125,27 @@ namespace WoWHelper
 
             if (targetUnreachable)
             {
-                await WowInput.PressKeyWithShift(WowInput.SHIFT_CLEAR_TARGET);
+                await ClearTargetTask();
             }
 
+            // Trying this out.  If we've cleared target, wait for the mob to get to us and hit us, which will target
+            if (WorldState.HasTarget)
+            {
+                if (WorldState.CurrentTargetInCombatWithUs)
+                {
+                    await StartAttackTask();
+                }
+                else
+                {
+                    await ClearTargetTask();
+                }
+            }
+            /*
             if (attackerJustDied || inCombatButNotAutoAttacking)
             {
                 await StartAttackTask();
             }
+            */
 
             // Right now we skip the rest of the combat tasks if we're doing any of these. Is this necessary? Maybe only on clear target?
             return notAttackingEnemy;
@@ -161,6 +175,13 @@ namespace WoWHelper
         public async Task<bool> StartAttackTask()
         {
             await WowInput.PressKey(WowInput.START_ATTACK);
+
+            return true;
+        }
+
+        public async Task<bool> ClearTargetTask()
+        {
+            await WowInput.PressKeyWithShift(WowInput.SHIFT_CLEAR_TARGET);
 
             return true;
         }

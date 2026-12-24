@@ -377,6 +377,11 @@ function IsInCombat()
     return UnitAffectingCombat("player")
 end
 
+-- Any current target at all (hostile, friendly, dead, ...) -- just UnitExists.
+function HasTarget()
+    return UnitExists("target")
+end
+
 function ShouldWeAttackTarget()
     local unit = "target"
 
@@ -2935,7 +2940,7 @@ MULTI_BOOL_ONE_FIELDS = {
     "IsTargetRunnerMob",            -- 15 (G7)
     "IsTargetFireImmune",           -- 16 (G8)
     "HasRecentTargetEvade",         -- 17 (B1) YoyokazooUI.lua
-    RESERVED,                       -- 18 (B2) formerly IsPlayerWarrior -- class is now MultiIntTwo byte 1
+    "HasTarget",                    -- 18 (B2) (was IsPlayerWarrior -- class is now MultiIntTwo byte 1)
     RESERVED,                       -- 19 (B3) formerly IsPlayerMage
     RESERVED,                       -- 20 (B4) formerly IsPlayerShaman
     "IsPlayerPoisoned",             -- 21 (B5)
