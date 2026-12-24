@@ -179,9 +179,10 @@ which `PickFarmingLocationConfig` and `PickNPCToInteractWith` also use to prefer
 the current zone and then the nearest reachable one. `GetRouteToTarget` only
 builds one leg at a time: for a target in another zone, it returns a route to
 the next crossing's `FromPoint` with `ZoneCrossingAtEnd` set.
-`NavigateToEndOfCurrentRouteTask` then goes `CROSSING_ZONE` (`CrossZoneTask`
-holds the heading, up to `ZONE_CROSSING_TIMEOUT_MILLIS`) -> `CROSSED_ZONE`,
-and the caller rebuilds from the new zone, so no trip progress is stored.
+`WowRouteNavigator` then goes `CROSSING_ZONE` (`CrossZoneTask`
+holds the heading, up to `ZONE_CROSSING_TIMEOUT_MILLIS`) -> `CROSSED_ZONE`
+(`HasCrossedZone`), and the owner rebuilds the route from the new zone and calls
+`Start` again, so no trip progress is stored.
 Crossing completion is keyed off `CurrentZone`, checked every tick since the
 border can come before `FromPoint`. Walking crossings only so far; a transit
 zone must be added to both `WowZone` and `ZONE_NAME_TO_ID`. `PlayerGoal.TRAVEL`
@@ -692,14 +693,47 @@ of truth — edits should be made here, not in the WoW install directory.
 
 ## C# bot architecture (`WoWHelper/Code/`)
 
-- **`Gameplay/WowPlayer.cs`** — the core async state-machine loop
-  (`CoreGameplayLoopTask`), driven by `PlayerState` enum (`WowPlayerStates.cs`):
-  focus window → auto-resolve combat/location config (`Gameplay/
-  WowConfigResolutionTasks.cs`, see "Automatic farming-config resolution"
-  above) → check logout conditions → recover to "battle ready" → find/
-  engage a target via pathfinding → run the combat loop → loot/skin → repeat.
-  Related sub-state-machines: `PathfindingState` (waypoint navigation) and
-  `TradeState` (used by the "Cupid" trade-gifting loop).
+- **`Gameplay/WowPlayer.cs`** — the core async loop (`CoreLoopTask`). A
+  `PlayerMetaState` (`WowPlayerStates.cs`) covers focusing the WoW window. Then,
+  every tick: `UpdateWorldStateAsync` → `EveryWorldStateUpdateTasks` →
+  `UpdatePlayerGoalTask` (picks a `PlayerGoal` by priority: FIGHT if in combat,
+  LOG_OUT once `LogoutTriggered`, RECOVER_FROM_BATTLE, TRAIN, SELL, REPAIR, else
+  FIND_ENEMY_TARGET) → `ExecuteGoalTask` (one tick of the current goal).
+  `SetPlayerGoalTask` is the only place the goal changes. On a change it runs the
+  old goal's `ExitTask`, then the new one's `EnterTask`. A goal that reports
+  `IsComplete` is switched to NONE right after that tick (through
+  `SetPlayerGoalTask`), and the next goal is picked on the following tick.
+- **Goals and state machines** (`Gameplay/Goals/`, `Gameplay/StateMachines/`).
+  `WowStateMachine<TState>` is anything with an enum state that advances over
+  ticks. It holds `State`, a logged `TransitionTo`, an unlogged `ResetTo` (for
+  resets), `Player` (subclasses read `Player.WorldState`), and an abstract
+  `ExecuteTask()` (one tick). Every machine ticks through `ExecuteTask()` with
+  no return value; anything the owner needs afterward is a property it checks
+  after the call (`HasArrived`, `TookRecoveryAction`, `IsComplete`). It has no
+  lifecycle; its owner decides when to tick and reset it. `WowGoal<TState>`
+  (`IWowGoal`) is a state machine that `UpdatePlayerGoalTask` can pick as the
+  top-level intent. It adds `EnterTask` (non-virtual: resets to `InitialState`,
+  then calls the `OnEnterTask` hook), `ExitTask` (default: release movement
+  keys) and `IsComplete`. A goal never switches itself to NONE. Each goal class nests
+  its own state enum and keeps its per-goal data private (e.g.
+  `WowBattleRecoveryGoal`'s loot point and entry time). `WowPlayer`'s `Goals`
+  table holds one instance per `PlayerGoal`, built in the constructor:
+  `WowIdleGoal` (NONE), `WowFightGoal`, `WowFindEnemyTargetGoal`,
+  `WowLogoutGoal`, `WowBattleRecoveryGoal`, three `WowInteractWithNPCGoal`s
+  (SELL/TRAIN/REPAIR, each with an `NPCRoles` and the WorldState check that
+  says it's done), and `WowUnimplementedGoal` (TRAVEL/SET_HEARTH: Slack-alert
+  and exit). Stateless goals derive from `WowSingleStateGoal`, which has one
+  placeholder state. The plain state machines are `WowRouteNavigator` (walks
+  `WowPlayer.CurrentRoute` to its end or through its zone crossing; owned by
+  each goal that travels and by `AdHocRunToRouteTask`; `Start(route)` resets it,
+  `HasArrived`/`HasCrossedZone` report the result) and `WowStuckDetector`
+  (below). The route itself (`CurrentRoute`/`CurrentWaypointIndex`, set through
+  `SetCurrentRoute`) stays on `WowPlayer`, because the shared walk helpers read
+  it. Rule of thumb: if it answers "what is the bot trying to do right now?",
+  it's a goal; if it's a reusable piece of how a goal gets done, it's a state
+  machine owned by a goal or a helper. There are no true substates (no
+  parent/child delegation or goal stack); nested machines are just ticked by
+  their owner.
 - **`Gameplay/WowWorldState.cs`** — decodes one screen capture into all
   *class-agnostic* bot inputs (see color contract above); `WowPlayer` keeps a
   `PreviousWorldState` + `WorldState` pair each tick to detect edge-triggered
@@ -747,7 +781,7 @@ of truth — edits should be made here, not in the WoW install directory.
   `EngageAttempts` (`StartEngageTask` resets it to 1, `ExecuteEngageTask`
   increments it),
   and `OnEnterFight()` (non-virtual, on the base) is called on entering
-  `PlayerGoal.FIGHT` to reset per-fight state. The emergency check lives on
+  `PlayerGoal.FIGHT` (`WowFightGoal.OnEnterTask`) to reset per-fight state. The emergency check lives on
   the base too: `EmergencyTask()` (called from each `SingleCombatTask()`)
   fires once per fight on `TOO_MANY_ATTACKERS_THRESHOLD`/`EMERGENCY_HP_THRESHOLD`,
   sends one "emergency situation" Slack alert plus a fire-and-forget
@@ -768,19 +802,23 @@ of truth — edits should be made here, not in the WoW install directory.
   handlers above instead; shared tasks that need a class-specific decision
   take it as a callback (e.g. `WalkIntoMeleeRangeTask(giveUpCondition)`)
   rather than inspecting class state.
-- **Stuck detection** (`StuckRecoveryTask`, `WowMovementTasks.cs`) — its own
-  small sub-state machine (`StuckRecoveryState`: `NOT_STUCK` → `JUMPED` →
-  `WIGGLED_LEFT` → `WIGGLED_RIGHT` → `GAVE_UP`, one step per
-  `WowPathfinding.STATIONARY_MILLIS_*` threshold), called at the top of the walk
-  helpers (`WalkToWaypointTask`, `WalkToTargetMarkerTask`, `CrossZoneTask`) and
-  on each pass of `WalkIntoMeleeRangeTask`'s own loop, rather than being a
-  state in any goal's enum — so every walking state gets it, and it only runs
-  while walking. "Stationary" = within `MEANINGFUL_LOCATION_CHANGE_AMOUNT` of the
-  anchor point. If it goes `STUCK_CHECK_STALE_MILLIS` without being called (we
-  weren't walking — combat, NPC interaction, etc.) the next call starts a fresh
-  episode, so intentional standing-still never needs special-casing. Giving up
-  just sets `LogoutTriggered`; `UpdatePlayerGoalTask` picks `LOG_OUT` next tick.
-  This replaces the loop-local stuck detection in the old (commented-out)
+- **Stuck detection** (`WowStuckDetector`, `Gameplay/StateMachines/`, one
+  instance at `WowPlayer.StuckDetector`) is a state machine but not a goal
+  (`StuckRecoveryState`: `NOT_STUCK` → `JUMPED` → `WIGGLED_LEFT` →
+  `WIGGLED_RIGHT` → `GAVE_UP`, one step per `WowPathfinding.STATIONARY_MILLIS_*`
+  threshold). Its `ExecuteTask()` is called at the top of the walk helpers
+  (`WalkToWaypointTask`, `WalkToTargetMarkerTask`, `CrossZoneTask`), which end
+  their own tick when `TookRecoveryAction` comes back true, and on each pass of
+  `WalkIntoMeleeRangeTask`'s own loop (which resumes walking and continues), so
+  every walking state gets it and it only runs while walking. It runs alongside walking
+  rather than being a state you transition into, and stuck detection needs to
+  know we were trying to move, so it isn't a goal. "Stationary" = within
+  `MEANINGFUL_LOCATION_CHANGE_AMOUNT` of the anchor point. If it goes
+  `STUCK_CHECK_STALE_MILLIS` without being called (we weren't walking — combat,
+  NPC interaction, etc.) the next call starts a fresh episode. That stands in for
+  an Exit hook, so intentional standing-still never needs special-casing. Giving
+  up just sets `LogoutTriggered`; `UpdatePlayerGoalTask` picks `LOG_OUT` next
+  tick. This replaces the loop-local stuck detection in the old (commented-out)
   `PathfindingLoopTask`.
 - **`Gameplay/WowPathfinding.cs`** — pure-math helpers for waypoint following
   (facing/turn-direction math, angle tolerance that tightens near a waypoint,
@@ -789,7 +827,7 @@ of truth — edits should be made here, not in the WoW install directory.
   that capture beyond `WowWorldState`'s small per-tick pixel-row crop:
   `FindTargetMarkerOnScreen` (full-screen target-marker search, see below) and
   `CreateHeatmapForLooting` (frame-diffs the loot region and returns the point
-  to click — `WowPlayer` stores it into `LootX`/`LootY`). Each takes the
+  to click — `WowBattleRecoveryGoal` passes it to `LootTask`/`SkinTask`). Each takes the
   `WowScreenConfiguration` it needs rather than reading `WowPlayer` state.
 - **Target-marker screen tracking** (`WowScreenCapture.FindTargetMarkerOnScreen`,
   `WowMovementTasks.cs`) — there's no addon-legal way to read a target's

@@ -95,9 +95,9 @@ namespace WoWHelper
                 WorldState.WowWindowHasFocus &&
                 CurrentPlayerMetaState != PlayerMetaState.WAITING_TO_FOCUS_ON_WINDOW)
             {
-                if (LogoutTriggered && 
-                    CurrentPlayerGoal == PlayerGoal.LOG_OUT && 
-                    CurrentLogoutState == LogoutState.WAITING_FOR_LOGOUT)
+                if (LogoutTriggered &&
+                    CurrentGoal is WowLogoutGoal logoutGoal &&
+                    logoutGoal.IsWaitingForLogout)
                 {
                     string logoutMessage = $"Logout successful, exiting";
                     SlackHelper.SendMessageToChannel(logoutMessage);
@@ -407,17 +407,17 @@ namespace WoWHelper
             return true;
         }
 
-        public async Task<bool> LootTask()
+        public async Task<bool> LootTask(Point lootPoint)
         {
-            Mouse.Move(LootX, LootY);
+            Mouse.Move(lootPoint.X, lootPoint.Y);
             Mouse.PressButton(Mouse.MouseKeys.Right);
             await WaitUnlessInCombatTask(1500);
             return true;
         }
 
-        public async Task<bool> SkinTask()
+        public async Task<bool> SkinTask(Point lootPoint)
         {
-            Mouse.Move(LootX, LootY);
+            Mouse.Move(lootPoint.X, lootPoint.Y);
             Mouse.PressButton(Mouse.MouseKeys.Right);
 
             // Give the client a moment to register the right-click and start the Skinning
@@ -526,35 +526,14 @@ namespace WoWHelper
             LogoutReason = message;
         }
 
-        public NPCRoles PickRequiredRolesForNPCBasedOnGoal()
-        {
-            switch(CurrentPlayerGoal)
-            {
-                case PlayerGoal.TRAIN:
-                    return NPCRoles.Train;
-                case PlayerGoal.SELL:
-                    return NPCRoles.Sell;
-                case PlayerGoal.REPAIR:
-                    return NPCRoles.Repair;
-                default:
-                    string message = $"Unable to find required roles for CurrentPlayerGoal: {CurrentPlayerGoal}";
-                    SetLogoutVariablesAndSlack(message);
-                    return NPCRoles.None;
-            }
-        }
-
         public bool CurrentPlayerGoalIsNPCGoal()
         {
-            return CurrentPlayerGoal == PlayerGoal.TRAIN || 
-                CurrentPlayerGoal == PlayerGoal.SELL || 
-                CurrentPlayerGoal == PlayerGoal.REPAIR;
+            return CurrentGoal is WowInteractWithNPCGoal;
         }
 
         // never end a sentence with a preposition at
-        public WowNPCConfiguration PickNPCToInteractWith()
+        public WowNPCConfiguration PickNPCToInteractWith(NPCRoles requiredRoles)
         {
-            NPCRoles requiredRoles = PickRequiredRolesForNPCBasedOnGoal();
-
             // Fewest zone crossings first, so an NPC in the current zone always wins.
             var validNPCs = WowNPCConfigs.ALL_NPCS
                 .Where(npc => npc.Roles.HasFlag(requiredRoles) &&

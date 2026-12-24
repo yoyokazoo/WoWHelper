@@ -14,8 +14,6 @@ namespace WoWHelper
 {
     public partial class WowPlayer
     {
-        private const float MEANINGFUL_LOCATION_CHANGE_AMOUNT = 0.15f;
-
         /*
         public async Task<bool> PathfindingLoopTask()
         {
@@ -600,7 +598,7 @@ namespace WoWHelper
         //   2. Otherwise, has it drifted outside the finer TARGET_FACING_CONE_DEGREES cone?
         //      If so, re-turn via TurnToFaceTargetMarkerTask (without stopping the walk --
         //      this is normal gradual drift, not an overshoot) before continuing.
-        // Also runs StuckRecoveryTask every iteration, like the other walk helpers.
+        // Also ticks StuckDetector every iteration, like the other walk helpers.
         //
         // Returns false (and stops walking) if the marker is lost for too long, if stuck
         // recovery gave up, if we time out without ever entering combat (which also abandons
@@ -638,7 +636,8 @@ namespace WoWHelper
                         return false;
                     }
 
-                    if (await StuckRecoveryTask())
+                    await StuckDetector.ExecuteTask();
+                    if (StuckDetector.TookRecoveryAction)
                     {
                         if (LogoutTriggered)
                         {
@@ -720,13 +719,6 @@ namespace WoWHelper
             await AbandonEngageTargetTask("WalkIntoMeleeRangeTask timed out before getting close enough");
             return false;
         }
-
-        // How often PathfindingLoopTask checks whether the target marker is on screen while
-        // walking the waypoint route. Much slower than TARGET_MARKER_SCAN_INTERVAL_MILLIS
-        // above: that one runs while we're already committed to closing on a target, this
-        // one runs on every ordinary pathfinding tick where there usually isn't a target at
-        // all, and each scan is a full-screen capture.
-        private const int PATHFINDING_TARGET_MARKER_SCAN_INTERVAL_MILLIS = 1000;
 
         public async Task<bool> StartWalkForwardTask()
         {
@@ -864,6 +856,21 @@ namespace WoWHelper
             await Task.Delay(0);
 
             return true;
+        }
+
+        // Sets the route the walk helpers follow. waypointIndex -1 means "not started yet":
+        // PickNextWaypoint then starts at whichever waypoint is closest.
+        public void SetCurrentRoute(WowRoute route, int waypointIndex)
+        {
+            CurrentRoute = route;
+            CurrentWaypointIndex = waypointIndex;
+        }
+
+        // Restarts the TIME_BETWEEN_JUMPS_MILLIS clock, so we don't jump the instant we
+        // start walking.
+        public void ResetJumpTimer()
+        {
+            LastJumpTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
         }
 
         public void PickNextWaypoint()
@@ -1010,86 +1017,11 @@ namespace WoWHelper
             return WowPathfinding.GetDegreesToMoveTowardsScreenOffsetWhileWalking(rightPixels, forwardPixels, turningRadiusPixels);
         }
 
-        // If StuckRecoveryTask goes longer than this without being called, we weren't in a
-        // walking state in between (combat, NPC interaction, goal change, looting...), so the
-        // next call starts a fresh stuck episode instead of measuring against a stale anchor.
-        // Comfortably longer than a normal tick, including a blocking AvoidObstacle wiggle.
-        private const int STUCK_CHECK_STALE_MILLIS = 1500;
-
-        // Re-anchors stuck detection at our current position with a fresh clock, and
-        // re-arms the full jump -> wiggle -> wiggle -> give-up escalation.
-        private void ResetStuckDetection()
-        {
-            StuckAnchor = WorldState.PlayerLocation;
-            StuckAnchorTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            CurrentStuckRecoveryState = StuckRecoveryState.NOT_STUCK;
-        }
-
-        // One tick of stuck detection/recovery, called at the top of every walk helper
-        // (WalkToWaypointTask, WalkToTargetMarkerTask, CrossZoneTask, WalkIntoMeleeRangeTask) -- so it only ever runs while we're
-        // actually trying to walk, and standing still anywhere else never counts as stuck.
-        //
-        // "Stationary" means we haven't moved MEANINGFUL_LOCATION_CHANGE_AMOUNT away from the
-        // anchor point, not merely "position didn't change tick-to-tick" -- small jitter from a
-        // jump or wiggle would otherwise reset the clock before the escalation ever got far
-        // enough to reach its next step.
-        //
-        // Escalates one step at a time as the stationary time crosses each
-        // WowPathfinding.STATIONARY_MILLIS_* threshold (see StuckRecoveryState). Giving up just
-        // sets LogoutTriggered -- UpdatePlayerGoalTask switches to PlayerGoal.LOG_OUT on the
-        // next tick.
-        //
-        // Returns true if it took a recovery action this tick, in which case the caller should
-        // end its tick there, since our position/walking state changed out from under it.
-        public async Task<bool> StuckRecoveryTask()
-        {
-            long now = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-
-            if (now - LastStuckCheckTime > STUCK_CHECK_STALE_MILLIS ||
-                Vector2.Distance(WorldState.PlayerLocation, StuckAnchor) >= MEANINGFUL_LOCATION_CHANGE_AMOUNT)
-            {
-                ResetStuckDetection();
-            }
-            LastStuckCheckTime = now;
-
-            long stationaryMillis = now - StuckAnchorTime;
-            switch (CurrentStuckRecoveryState)
-            {
-                case StuckRecoveryState.NOT_STUCK when stationaryMillis >= WowPathfinding.STATIONARY_MILLIS_BEFORE_JUMP:
-                    Console.WriteLine($"Stuck at {StuckAnchor} for {stationaryMillis}ms, jumping");
-                    await AvoidObstacleByJumping();
-                    CurrentStuckRecoveryState = StuckRecoveryState.JUMPED;
-                    break;
-                case StuckRecoveryState.JUMPED when stationaryMillis >= WowPathfinding.STATIONARY_MILLIS_BEFORE_WIGGLE:
-                    Console.WriteLine($"Stuck at {StuckAnchor} for {stationaryMillis}ms, wiggling left");
-                    await AvoidObstacle(left: true);
-                    CurrentStuckRecoveryState = StuckRecoveryState.WIGGLED_LEFT;
-                    break;
-                case StuckRecoveryState.WIGGLED_LEFT when stationaryMillis >= WowPathfinding.STATIONARY_MILLIS_BEFORE_SECOND_WIGGLE:
-                    Console.WriteLine($"Stuck at {StuckAnchor} for {stationaryMillis}ms, wiggling right");
-                    await AvoidObstacle(left: false);
-                    CurrentStuckRecoveryState = StuckRecoveryState.WIGGLED_RIGHT;
-                    break;
-                case StuckRecoveryState.WIGGLED_RIGHT when stationaryMillis >= WowPathfinding.STATIONARY_MILLIS_BEFORE_ALERT:
-                    Console.WriteLine($"Stuck at {StuckAnchor} for {stationaryMillis}ms, giving up");
-                    await EndWalkForwardTask();
-                    SetLogoutVariablesAndSlack("Stuck for a long time, couldn't wiggle out");
-                    CurrentStuckRecoveryState = StuckRecoveryState.GAVE_UP;
-                    break;
-                default:
-                    return false;
-            }
-
-            // The recovery action itself may have taken seconds (AvoidObstacle blocks ~4s), so
-            // don't let that count against the staleness check on the next call.
-            LastStuckCheckTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            return true;
-        }
-
         public bool WalkingForward = false;
         public async Task WalkToWaypointTask()
         {
-            if (await StuckRecoveryTask())
+            await StuckDetector.ExecuteTask();
+            if (StuckDetector.TookRecoveryAction)
             {
                 return;
             }
@@ -1120,13 +1052,13 @@ namespace WoWHelper
 
         // One tick of walking through a WowZoneCrossing, once we're at its FromPoint. There's no
         // waypoint to aim at, since nothing on the far side is in this zone's coordinates, so
-        // this just holds the heading. NavigateToEndOfCurrentRouteTask ends it on the zone change.
+        // this just holds the heading. WowRouteNavigator ends it on the zone change.
         public async Task CrossZoneTask(WowZoneCrossing crossing)
         {
-            // Same staleness idea as StuckRecoveryTask -- a fight mid-crossing shouldn't use up
+            // Same staleness idea as WowStuckDetector -- a fight mid-crossing shouldn't use up
             // the timeout, and this also starts the clock on the first tick.
             long now = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            if (now - LastZoneCrossingTickTime > STUCK_CHECK_STALE_MILLIS)
+            if (now - LastZoneCrossingTickTime > WowStuckDetector.STUCK_CHECK_STALE_MILLIS)
             {
                 ZoneCrossingStartTime = now;
             }
@@ -1139,7 +1071,8 @@ namespace WoWHelper
                 return;
             }
 
-            if (await StuckRecoveryTask())
+            await StuckDetector.ExecuteTask();
+            if (StuckDetector.TookRecoveryAction)
             {
                 return;
             }
@@ -1152,7 +1085,7 @@ namespace WoWHelper
             await FaceZoneCrossingTask(crossing);
         }
 
-        private async Task FaceZoneCrossingTask(WowZoneCrossing crossing)
+        public async Task FaceZoneCrossingTask(WowZoneCrossing crossing)
         {
             float degreesDifference = WowPathfinding.GetDegreesToMoveWhileStationary(WorldState.FacingDegrees, crossing.HeadingDegrees);
             if (Math.Abs(degreesDifference) > WowPathfinding.WAYPOINT_DEGREE_TOLERANCE_MIN_DEGREES)
@@ -1166,7 +1099,8 @@ namespace WoWHelper
             // Took a recovery action this tick -- stay in WALK_TO_TARGETED_ENEMY and re-check
             // the marker next tick. (Same escalation as waypoint walking for now; abandoning the
             // target instead of wiggling may turn out to be the better move here.)
-            if (await StuckRecoveryTask())
+            await StuckDetector.ExecuteTask();
+            if (StuckDetector.TookRecoveryAction)
             {
                 return true;
             }
