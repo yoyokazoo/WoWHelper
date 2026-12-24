@@ -667,8 +667,12 @@ value and a `WowClassHandler.Create` case. The casters (Priest/Mage/Druid)
 list `CanSpellcastPullTarget` as ClassBoolOne box 1 (Smite/Fireball/Wrath
 Rank 1, UNTESTED), decoded into their `ClassState` and returned by their
 `CanEngageTarget()`; those three also have GCD probe spells (the same rank 1
-spells, UNTESTED) in `GetGCDProbeSpell()`. Paladin/Hunter/Rogue have empty
-class rows and `CanEngageTarget()` returns `false`. Every stub's
+spells, UNTESTED) in `GetGCDProbeSpell()`. Rogue lists `CanThrowAtTarget`
+as ClassBoolOne box 1 (Throw, 2764 — Rogues pull with an unlimited-ammo
+thrown weapon instead of a bow/gun, so no ammo check; same shape as Warrior's
+`CanShootTarget`, UNTESTED), decoded into `WowRogueClassState` and read by
+`WowRogueHandler.CanEngageTarget()`. Paladin/Hunter have empty class rows and
+`CanEngageTarget()` returns `false`. Every stub's
 `ExecuteEngageTask()`/`SingleCombatTask()` throws `NotImplementedException`;
 Rogue overrides `ResourceIsMana` to `false`. None of them has a talent build, auto-equip stat weights or macros yet, and only Rogue, Druid, Paladin, Hunter, Priest and Mage have a trainer
 table (`ROGUE_TRAINER_SPELLS`/`DRUID_TRAINER_SPELLS`/`PALADIN_TRAINER_SPELLS`/`HUNTER_TRAINER_SPELLS`/`PRIEST_TRAINER_SPELLS`/`MAGE_TRAINER_SPELLS`).

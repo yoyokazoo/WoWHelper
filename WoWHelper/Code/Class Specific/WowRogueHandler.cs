@@ -1,28 +1,128 @@
 using System;
 using System.Threading.Tasks;
+using System.Windows.Forms;
+using WoWHelper.Code;
+using WoWHelper.Code.WorldState;
 
 namespace WoWHelper
 {
     // Stub -- no rotation or engage yet.
     public class WowRogueHandler : WowClassHandler<WowRogueClassState>
     {
-        public WowRogueHandler(WowPlayer player) : base(player) { }
+        
 
         public override bool ResourceIsMana => false;
 
-        public override Task<bool> ExecuteEngageTask()
+        #region Input
+
+        private static class Input
         {
-            throw new NotImplementedException($"{nameof(WowRogueHandler)}.{nameof(ExecuteEngageTask)}");
+            public const Keys SINISTER_STRIKE = Keys.D2;
         }
 
-        public override Task SingleCombatTask()
+        #endregion
+
+        #region Constants
+
+        private const int SINISTER_STRIKE_COST = 45;
+        private const int EVISCERATE_COST = 45;
+
+        #endregion
+
+        #region State
+
+        public WowRogueHandler(WowPlayer player) : base(player) { }
+
+        #endregion
+
+        #region Tasks
+
+        public override async Task SingleCombatTask()
         {
-            throw new NotImplementedException($"{nameof(WowRogueHandler)}.{nameof(SingleCombatTask)}");
+            // First do our "Make sure we're not standing around doing nothing" checks
+            if (await Player.MeleeMakeSureWeAreAttackingEnemyTask())
+            {
+                return;
+            }
+
+            // Next, check if we need to pop any big cooldowns
+            if (await EmergencyTask())
+            {
+                return;
+            }
+
+            if (await Player.ThrowDynamiteTask())
+            {
+                return;
+            }
+
+            if (await Player.UseHealingPotionTask())
+            {
+                return;
+            }
+
+            if (ShouldCastSinisterStrike())
+            {
+                if (WorldState.ResourcePercent >= SINISTER_STRIKE_COST)
+                {
+                    await WowInput.PressKey(Input.SINISTER_STRIKE);
+                }
+            }
+        }
+
+        private bool ShouldCastSinisterStrike()
+        {
+            return true;
+        }
+
+        public override async Task<bool> PostBattleRecoveryTask()
+        {
+            await Task.Delay(0);
+            return true;
+        }
+
+        public override async Task<bool> ExecuteEngageTask()
+        {
+            if (await Player.AbandonUnreachableEngageTarget())
+            {
+                return false;
+            }
+
+            var location = Player.FarmingLocationConfiguration;
+
+            await Player.TurnToFaceTargetMarkerTask();
+            await WowInput.PressKeyWithShift(Input.SHIFT_SHOOT);
+
+            return CanEngageTarget();
         }
 
         public override bool CanEngageTarget()
         {
-            return false;
+            var location = Player.FarmingLocationConfiguration;
+            if (location == null)
+            {
+                return false;
+            }
+
+            switch (location.EngageMethod)
+            {
+                case EngagementMethod.Charge: return ClassState.CanThrowAtTarget;
+                case EngagementMethod.Pull: return ClassState.CanThrowAtTarget;
+                default:
+                    throw new System.NotImplementedException(
+                    $"{nameof(WowWarriorHandler)}.{nameof(CanEngageTarget)}: EngageMethod \"{location.EngageMethod}\" (from location " +
+                    $"\"{Player.CurrentRoute?.Name}\") isn't supported for Warrior -- only Charge/Pull " +
+                    $"are. This route's EngageMethod likely wasn't set up for this class.");
+            }
         }
+
+        // Evasion/Elune's Light
+        protected override async Task EmergencyActionTask()
+        {
+            await Player.WaitForGlobalCooldownTask();
+            await WowInput.PressKeyWithShift(Input.SHIFT_RETALIATION);
+        }
+
+        #endregion
     }
 }

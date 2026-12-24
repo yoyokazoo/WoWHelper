@@ -1,7 +1,7 @@
 ------------------------------------------------------------
 -- Rogue-specific game-state checks, and Rogue's Class pixel-row field
 -- lists (ROGUE_CLASS_BOOL_ONE/TWO_FIELDS), decoded on the C# side by
--- WowRogueClassState in the same order. Stub -- nothing class-specific yet.
+-- WowRogueClassState in the same order. Stub -- only CanThrowAtTarget so far.
 ------------------------------------------------------------
 
 -- Class trainer spells -- same shape as WARRIOR_TRAINER_SPELLS
@@ -129,7 +129,20 @@ ROGUE_TRAINER_SPELLS = {
     { level = 60, name = "Stealth (R4)",           spellId = 1787,    cost = 51000 },
 }
 
+-- Throw (2764): Rogues pull with a thrown weapon instead of a bow/gun. The
+-- thrown weapon used here has unlimited ammo, so there's no ammo check --
+-- same shape as Warrior's CanShootTarget() (WarriorFunctions.lua): eligible
+-- target, in Throw range, and off cooldown.
+function CanThrowAtTarget()
+    if not ShouldWeAttackTarget() then
+        return false
+    end
+
+    return SpellIsInRangeAndCooledDown(2764)
+end
+
 ROGUE_CLASS_BOOL_ONE_FIELDS = {
+    "CanThrowAtTarget",                 --  1 (R1)
 }
 
 ROGUE_CLASS_BOOL_TWO_FIELDS = {}
