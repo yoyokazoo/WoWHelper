@@ -162,6 +162,17 @@
     <Compile Include="Code\Gameplay\WowPathfinding.cs" />
     <Compile Include="Code\Gameplay\WowPlayerCombatConfig.cs" />
     <Compile Include="Code\Gameplay\WowClassHandler.cs" />
+    <Compile Include="Code\Gameplay\StateMachines\WowStateMachine.cs" />
+    <Compile Include="Code\Gameplay\StateMachines\WowStuckDetector.cs" />
+    <Compile Include="Code\Gameplay\StateMachines\WowRouteNavigator.cs" />
+    <Compile Include="Code\Gameplay\Goals\WowGoal.cs" />
+    <Compile Include="Code\Gameplay\Goals\WowIdleGoal.cs" />
+    <Compile Include="Code\Gameplay\Goals\WowFightGoal.cs" />
+    <Compile Include="Code\Gameplay\Goals\WowUnimplementedGoal.cs" />
+    <Compile Include="Code\Gameplay\Goals\WowLogoutGoal.cs" />
+    <Compile Include="Code\Gameplay\Goals\WowBattleRecoveryGoal.cs" />
+    <Compile Include="Code\Gameplay\Goals\WowInteractWithNPCGoal.cs" />
+    <Compile Include="Code\Gameplay\Goals\WowFindEnemyTargetGoal.cs" />
     <Compile Include="Code\Class Specific\WowShamanHandler.cs" />
     <Compile Include="Code\Class Specific\WowWarlockHandler.cs" />
     <Compile Include="Code\Class Specific\WowPaladinHandler.cs" />

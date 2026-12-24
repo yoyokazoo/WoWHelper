@@ -19,8 +19,6 @@ namespace WoWHelper
     public partial class WowPlayer
     {
         public long FarmStartTime { get; private set; }
-        public long LastFindTargetTime { get; private set; }
-        public int FindTargetCount { get; private set; }
         public long LastFindTargetMarkerTime { get; private set; }
         public Point LastFindTargetMarkerPoint { get; private set; }
         public long LastLineOfSightBailoutTime { get; private set; }
@@ -31,8 +29,6 @@ namespace WoWHelper
         public long NextUpdateTime { get; private set; }
         public bool FullBagsAlertSent { get; private set; }
         public int EngageAttempts { get; private set; }
-        public int LootX { get; private set; }
-        public int LootY { get; private set; }
         public int? MostRecentTargetMarkerX { get; private set; }
         public int? MostRecentTargetMarkerY { get; private set; }
         public long LastStandingInFireTime { get; private set; }
@@ -45,16 +41,20 @@ namespace WoWHelper
         public WowClassHandler ClassHandler { get; private set; }
 
         public PlayerMetaState CurrentPlayerMetaState { get; private set; }
+
+        // Every PlayerGoal's implementation (Code/Gameplay/Goals/), built once in the
+        // constructor. Each goal owns its own state enum and per-goal data; only
+        // SetPlayerGoalTask changes which one is current.
+        private readonly Dictionary<PlayerGoal, IWowGoal> Goals;
         public PlayerGoal CurrentPlayerGoal { get; private set; }
-        public LogoutState CurrentLogoutState { get; private set; }
-        public FindEnemyTargetState CurrentFindEnemyTargetState { get; private set; }
-        public BattleRecoveryState CurrentBattleRecoveryState { get; private set; }
-        public StuckRecoveryState CurrentStuckRecoveryState { get; private set; }
-        public InteractWithNPCState CurrentInteractWithNPCState { get; private set; }
-        public NavigateToEndOfCurrentRouteState CurrentNavigateToEndOfCurrentRouteState { get; private set; }
+        public IWowGoal CurrentGoal => Goals[CurrentPlayerGoal];
 
-        public WowNPCConfiguration CurrentNPCTarget {  get; private set; }
+        // Stuck detection/recovery, ticked from the walk helpers -- see WowStuckDetector.cs.
+        public WowStuckDetector StuckDetector { get; }
 
+        // The route the walk helpers (PickNextWaypoint, FaceWaypointTask, WalkToWaypointTask)
+        // follow. Set via SetCurrentRoute (WowRouteNavigator.Start for the route to somewhere,
+        // the farming route itself once we're there).
         public WowRoute CurrentRoute {  get; private set; }
         public int CurrentWaypointIndex { get; private set; }
         public Vector2 CurrentWaypoint => CurrentRoute.Waypoints[CurrentWaypointIndex]; 
@@ -63,13 +63,6 @@ namespace WoWHelper
         public bool IsOnMerchantRun { get; private set; }
         public int CurrentMerchantWaypointIndex { get; private set; }
         public long MerchantRunStartTime { get; private set; }
-
-        public long EnteredBattleRecoveryTime { get; private set; }
-
-        // Stuck detection -- see StuckRecoveryTask (WowMovementTasks.cs)
-        public Vector2 StuckAnchor { get; private set; }
-        public long StuckAnchorTime { get; private set; }
-        public long LastStuckCheckTime { get; private set; }
 
         // Zone crossing timeout -- see CrossZoneTask (WowMovementTasks.cs)
         public long ZoneCrossingStartTime { get; private set; }
@@ -87,11 +80,23 @@ namespace WoWHelper
         public WowPlayer(WowScreenConfiguration screenConfiguration)
         {
             CurrentPlayerMetaState = PlayerMetaState.WAITING_TO_FOCUS_ON_WINDOW;
+
+            Goals = new Dictionary<PlayerGoal, IWowGoal>
+            {
+                { PlayerGoal.NONE, new WowIdleGoal(this) },
+                { PlayerGoal.FIGHT, new WowFightGoal(this) },
+                { PlayerGoal.FIND_ENEMY_TARGET, new WowFindEnemyTargetGoal(this) },
+                { PlayerGoal.LOG_OUT, new WowLogoutGoal(this) },
+                { PlayerGoal.REPAIR, new WowInteractWithNPCGoal(this, NPCRoles.Repair, worldState => !worldState.GearNeedsRepair) },
+                { PlayerGoal.SELL, new WowInteractWithNPCGoal(this, NPCRoles.Sell, worldState => !worldState.BagsAreFull) },
+                { PlayerGoal.TRAIN, new WowInteractWithNPCGoal(this, NPCRoles.Train, worldState => worldState.AllSkillsKnownForThisLevel) },
+                { PlayerGoal.TRAVEL, new WowUnimplementedGoal(this, PlayerGoal.TRAVEL) },
+                { PlayerGoal.SET_HEARTH, new WowUnimplementedGoal(this, PlayerGoal.SET_HEARTH) },
+                { PlayerGoal.RECOVER_FROM_BATTLE, new WowBattleRecoveryGoal(this) },
+            };
             CurrentPlayerGoal = PlayerGoal.NONE;
-            CurrentBattleRecoveryState = BattleRecoveryState.STARTING_RECOVERY;
-            CurrentStuckRecoveryState = StuckRecoveryState.NOT_STUCK;
-            LastStuckCheckTime = 0; // guarantees the first StuckRecoveryTask call starts a fresh episode
-            EnteredBattleRecoveryTime = 0;
+
+            StuckDetector = new WowStuckDetector(this);
 
             CurrentWaypointIndex = -1;
             WaypointTraversalDirection = 1;
@@ -235,26 +240,23 @@ namespace WoWHelper
         public async Task<bool> AdHocRunToRouteTask(WowRoute targetRoute)
         {
             await UpdateWorldStateAsync();
-            CurrentRoute = WowPathfinding.GetRouteToTarget(this, targetRoute);
-            CurrentWaypointIndex = 0;
-            CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.FACE_WAYPOINT;
+            var navigator = new WowRouteNavigator(this);
+            navigator.Start(WowPathfinding.GetRouteToTarget(this, targetRoute));
 
-            while (CurrentNavigateToEndOfCurrentRouteState != NavigateToEndOfCurrentRouteState.ARRIVED_AT_END_OF_ROUTE && !LogoutTriggered)
+            while (!navigator.HasArrived && !LogoutTriggered)
             {
                 await UpdateWorldStateAsync();
-                await NavigateToEndOfCurrentRouteTask();
+                await navigator.ExecuteTask();
 
-                if (CurrentNavigateToEndOfCurrentRouteState == NavigateToEndOfCurrentRouteState.CROSSED_ZONE)
+                if (navigator.HasCrossedZone)
                 {
-                    CurrentRoute = WowPathfinding.GetRouteToTarget(this, targetRoute);
-                    CurrentWaypointIndex = 0;
-                    CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.FACE_WAYPOINT;
+                    navigator.Start(WowPathfinding.GetRouteToTarget(this, targetRoute));
                 }
             }
 
             await EndWalkForwardTask();
-            Console.WriteLine($"AdHocRunToRouteTask finished, state = {CurrentNavigateToEndOfCurrentRouteState}, LogoutTriggered = {LogoutTriggered}, reason = {LogoutReason}");
-            return CurrentNavigateToEndOfCurrentRouteState == NavigateToEndOfCurrentRouteState.ARRIVED_AT_END_OF_ROUTE;
+            Console.WriteLine($"AdHocRunToRouteTask finished, state = {navigator.State}, LogoutTriggered = {LogoutTriggered}, reason = {LogoutReason}");
+            return navigator.HasArrived;
         }
 
         public async Task<bool> CoreLoopTask()
@@ -347,7 +349,7 @@ namespace WoWHelper
         }
 
         // The only place CurrentPlayerGoal should change. Re-selecting the current goal (every tick) is a no-op;
-        // an actual change runs the old goal's ExitGoalTask cleanup, then the new goal's EnterGoalTask setup.
+        // an actual change runs the old goal's ExitTask cleanup, then the new goal's EnterTask setup.
         public async Task SetPlayerGoalTask(PlayerGoal newGoal)
         {
             if (newGoal == CurrentPlayerGoal)
@@ -356,190 +358,21 @@ namespace WoWHelper
             }
 
             Console.WriteLine($"Goal change: {CurrentPlayerGoal} -> {newGoal}");
-            await ExitGoalTask(CurrentPlayerGoal);
+            await CurrentGoal.ExitTask();
             CurrentPlayerGoal = newGoal;
-            await EnterGoalTask(newGoal);
+            await CurrentGoal.EnterTask();
         }
 
-        private async Task EnterGoalTask(PlayerGoal goal)
-        {
-            switch (goal)
-            {
-                case PlayerGoal.LOG_OUT:
-                    CurrentLogoutState = LogoutState.STARTING_LOGOUT;
-                    break;
-                case PlayerGoal.FIND_ENEMY_TARGET:
-                    CurrentFindEnemyTargetState = FindEnemyTargetState.PICK_FARMING_LOCATION_CONFIG;
-                    LastJumpTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                    break;
-                case PlayerGoal.FIGHT:
-                    ClassHandler?.OnEnterFight();
-                    break;
-                case PlayerGoal.RECOVER_FROM_BATTLE:
-                    CurrentBattleRecoveryState = BattleRecoveryState.POST_BATTLE_RECOVERY;
-                    EnteredBattleRecoveryTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                    break;
-                case PlayerGoal.TRAIN:
-                case PlayerGoal.SELL:
-                case PlayerGoal.REPAIR:
-                    // Also restarts a trip interrupted by combat, since the fight may have moved us off the old route.
-                    CurrentInteractWithNPCState = InteractWithNPCState.PICK_NPC_TO_INTERACT_WITH;
-                    break;
-            }
-
-            await Task.CompletedTask;
-        }
-
-        private async Task ExitGoalTask(PlayerGoal goal)
-        {
-            await KeyUpMovementKeys();
-        }
-
+        // One tick of the current goal. A goal that reports IsComplete is switched to NONE right
+        // away, through SetPlayerGoalTask so its ExitTask runs; UpdatePlayerGoalTask picks the
+        // next goal on the following tick.
         public async Task ExecuteGoalTask()
         {
-            switch (CurrentPlayerGoal)
-            {
-                case PlayerGoal.FIGHT:
-                    await PlayerSingleCombatTask();
-                    break;
-                case PlayerGoal.RECOVER_FROM_BATTLE:
-                    await PlayerRecoverFromBattleTask();
-                    break;
-                case PlayerGoal.FIND_ENEMY_TARGET:
-                    await PlayerFindEnemyTargetGoalTask();
-                    break;
-                case PlayerGoal.LOG_OUT:
-                    await PlayerLogoutGoalTask();
-                    break;
-                case PlayerGoal.TRAIN:
-                case PlayerGoal.SELL:
-                case PlayerGoal.REPAIR:
-                    await PlayerInteractWithNPCTask();
-                    break;
-                case PlayerGoal.TRAVEL:
-                case PlayerGoal.SET_HEARTH:
-                    string errorMessage = $"ExecuteGoalTask not yet implemented for {CurrentPlayerGoal}";
-                    SlackHelper.SendMessageToChannel(errorMessage);
-                    await Task.Delay(500);
-                    Environment.Exit(0);
-                    break;
-            }
-        }
+            await CurrentGoal.ExecuteTask();
 
-        public async Task PlayerInteractWithNPCTask()
-        {
-            Console.WriteLine($"Inside PlayerInteractWithNPCTask, CurrentInteractWithNPCState = {CurrentInteractWithNPCState}");
-            switch(CurrentInteractWithNPCState)
+            if (CurrentGoal.IsComplete)
             {
-                case InteractWithNPCState.PICK_NPC_TO_INTERACT_WITH:
-                    CurrentNPCTarget = PickNPCToInteractWith();
-                    Console.WriteLine($"Picked NPC to target: {CurrentNPCTarget}");
-                    CurrentInteractWithNPCState = InteractWithNPCState.BUILD_ROUTE_TO_NPC;
-                    break;
-                case InteractWithNPCState.BUILD_ROUTE_TO_NPC:
-                    CurrentRoute = WowPathfinding.GetRouteToTarget(this, CurrentNPCTarget.Route);
-                    CurrentWaypointIndex = 0;
-                    CurrentInteractWithNPCState = InteractWithNPCState.NAVIGATE_ROUTE_TO_NPC;
-
-                    CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.FACE_WAYPOINT;
-                    break;
-                case InteractWithNPCState.NAVIGATE_ROUTE_TO_NPC:
-                    await NavigateToEndOfCurrentRouteTask();
-                    if (CurrentNavigateToEndOfCurrentRouteState == NavigateToEndOfCurrentRouteState.ARRIVED_AT_END_OF_ROUTE)
-                    {
-                        CurrentInteractWithNPCState = InteractWithNPCState.INTERACT_WITH_NPC;
-                    }
-                    else if (CurrentNavigateToEndOfCurrentRouteState == NavigateToEndOfCurrentRouteState.CROSSED_ZONE)
-                    {
-                        CurrentInteractWithNPCState = InteractWithNPCState.BUILD_ROUTE_TO_NPC;
-                    }
-                    break;
-                case InteractWithNPCState.INTERACT_WITH_NPC:
-                    await InteractWithNPCTask();
-                    CurrentInteractWithNPCState = InteractWithNPCState.DONE_INTERACTING_WITH_NPC;
-                    break;
-                case InteractWithNPCState.DONE_INTERACTING_WITH_NPC:
-                    // Wait here until lua updates, or (TODO) we've been waiting here too long.
-                    // Does this need generalization?
-                    if (CurrentPlayerGoal == PlayerGoal.SELL && !WorldState.BagsAreFull ||
-                        CurrentPlayerGoal == PlayerGoal.TRAIN && WorldState.AllSkillsKnownForThisLevel ||
-                        CurrentPlayerGoal == PlayerGoal.REPAIR && !WorldState.GearNeedsRepair)
-                    {
-                        CurrentPlayerGoal = PlayerGoal.NONE;
-                    }
-                    break;
-            }
-        }
-
-        public async Task PlayerLogoutGoalTask()
-        {
-            switch(CurrentLogoutState)
-            {
-                case LogoutState.STARTING_LOGOUT:
-                    await StartLogoutTask();
-                    CurrentLogoutState = LogoutState.WAITING_FOR_LOGOUT;
-                    break;
-                case LogoutState.WAITING_FOR_LOGOUT:
-                    // nothing to do here but wait.  EveryWorldStateUpdate will handle seeing
-                    // that we've logged out before we'd get back in here
-                    break;
-            }
-        }
-
-        public async Task PlayerRecoverFromBattleTask()
-        {
-            switch (CurrentBattleRecoveryState)
-            {
-                case BattleRecoveryState.POST_BATTLE_RECOVERY:
-                    await PostBattleRecoveryTask();
-                    CurrentBattleRecoveryState = BattleRecoveryState.LOOT_ATTEMPT_ONE;
-                    break;
-                case BattleRecoveryState.LOOT_ATTEMPT_ONE:
-                    long timeElapsedSinceEnteredBattleRecovery = DateTimeOffset.Now.ToUnixTimeMilliseconds() - EnteredBattleRecoveryTime;
-                    long timeToWaitBeforeLooting = WowConstants.POST_BATTLE_LOOT_DELAY_MILLIS -timeElapsedSinceEnteredBattleRecovery;
-                    await WaitUnlessInCombatTask(timeToWaitBeforeLooting);
-                    LootX = ScreenConfiguration.LootDefaultX;
-                    LootY = ScreenConfiguration.LootDefaultY;
-                    await LootTask();
-                    CurrentBattleRecoveryState = BattleRecoveryState.SKIN_ATTEMPT_ONE;
-                    break;
-                case BattleRecoveryState.SKIN_ATTEMPT_ONE:
-                    await SkinTask();
-                    CurrentBattleRecoveryState = BattleRecoveryState.LOOT_ATTEMPT_TWO;
-                    break;
-                case BattleRecoveryState.LOOT_ATTEMPT_TWO:
-                    Point lootPoint = await WowScreenCapture.CreateHeatmapForLooting(ScreenConfiguration);
-                    LootX = lootPoint.X;
-                    LootY = lootPoint.Y;
-                    await LootTask();
-                    CurrentBattleRecoveryState = BattleRecoveryState.SKIN_ATTEMPT_TWO;
-                    break;
-                case BattleRecoveryState.SKIN_ATTEMPT_TWO:
-                    await SkinTask();
-                    CurrentBattleRecoveryState = BattleRecoveryState.STARTING_RECOVERY;
-                    break;
-                case BattleRecoveryState.STARTING_RECOVERY:
-                    await StartBattleReadyTask();
-                    CurrentBattleRecoveryState = BattleRecoveryState.WAITING_FOR_RECOVERY;
-                    break;
-                case BattleRecoveryState.WAITING_FOR_RECOVERY:
-                    if (PlayerIsBattleReady())
-                    {
-                        await ScootForwardsTask();
-                        CurrentBattleRecoveryState = BattleRecoveryState.POST_BATTLE_DOUBLE_CHECK;
-                    }
-                    break;
-                case BattleRecoveryState.POST_BATTLE_DOUBLE_CHECK:
-                    await PostBattleRecoveryTask();
-                    CurrentBattleRecoveryState = BattleRecoveryState.PRE_BATTLE_BUFFING;
-                    break;
-                case BattleRecoveryState.PRE_BATTLE_BUFFING:
-                    await PreBattleBuffingTask();
-                    CurrentBattleRecoveryState = BattleRecoveryState.FULLY_RECOVERED;
-                    break;
-                case BattleRecoveryState.FULLY_RECOVERED:
-                    await SetPlayerGoalTask(PlayerGoal.NONE);
-                    break;
+                await SetPlayerGoalTask(PlayerGoal.NONE);
             }
         }
 
@@ -547,82 +380,6 @@ namespace WoWHelper
         public bool BattleRecoveryIsFinished()
         {
             return PlayerIsBattleReady() && CurrentPlayerGoal != PlayerGoal.RECOVER_FROM_BATTLE;
-        }
-
-        public async Task NavigateToEndOfCurrentRouteTask()
-        {
-            Console.WriteLine($"NavigateToEndOfCurrentRouteTask, CurrentNavigateToEndOfCurrentRouteState = {CurrentNavigateToEndOfCurrentRouteState}");
-
-            // Checked every tick, not just while CROSSING_ZONE, since the border can come before
-            // FromPoint. Past it, this route's coordinates mean nothing, so stop following it.
-            WowZoneCrossing zoneCrossing = CurrentRoute.ZoneCrossingAtEnd;
-            if (zoneCrossing != null && WorldState.CurrentZone == zoneCrossing.ToZone)
-            {
-                Console.WriteLine($"Crossed into {zoneCrossing.ToZone}");
-                await EndWalkForwardTask();
-                CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.CROSSED_ZONE;
-                return;
-            }
-
-            switch (CurrentNavigateToEndOfCurrentRouteState)
-            {
-                case NavigateToEndOfCurrentRouteState.PICK_NEXT_WAYPOINT:
-                    PickNextWaypoint();
-                    CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.FACE_WAYPOINT;
-                    Console.WriteLine($"Picked next waypoint: {CurrentWaypoint}");
-                    break;
-                case NavigateToEndOfCurrentRouteState.FACE_WAYPOINT:
-                    await FaceWaypointTask();
-                    CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.WALK_TO_WAYPOINT;
-                    break;
-                case NavigateToEndOfCurrentRouteState.WALK_TO_WAYPOINT:
-                    float targetDistance = Vector2.Distance(WorldState.PlayerLocation, CurrentWaypoint);
-                    bool isFinalWaypointInRoute = CurrentWaypointIndex == CurrentRoute.Waypoints.Count - 1;
-                    float distanceTolerance = isFinalWaypointInRoute && zoneCrossing == null ? WowConstants.NPC_FINAL_WAYPOINT_TOLERANCE : CurrentRoute.DistanceTolerance;
-                    bool arrived = targetDistance <= distanceTolerance;
-                    if (!arrived)
-                    {
-                        await WalkToWaypointTask();
-                    }
-                    else if (arrived)
-                    {
-                        bool stopAtWaypoint = CurrentRoute.ShouldStopAtWaypoint(CurrentWaypoint);
-                        if (stopAtWaypoint)
-                        {
-                            await EndWalkForwardTask();
-                        }
-
-                        if (isFinalWaypointInRoute && zoneCrossing != null)
-                        {
-                            Console.WriteLine($"Arrived at {CurrentWaypoint}, starting {zoneCrossing}");
-                            if (stopAtWaypoint)
-                            {
-                                // CrossZoneTask turns while walking, so line up before it starts.
-                                await FaceZoneCrossingTask(zoneCrossing);
-                            }
-                            CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.CROSSING_ZONE;
-                        }
-                        else if (isFinalWaypointInRoute)
-                        {
-                            Console.WriteLine($"Arrived at {CurrentWaypoint}, last waypoint in route");
-                            CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.ARRIVED_AT_END_OF_ROUTE;
-                            await EndWalkForwardTask();
-                        }
-                        else
-                        {
-                            Console.WriteLine($"Arrived at {CurrentWaypoint}, distance away {targetDistance}, picking next waypoint");
-                            CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.PICK_NEXT_WAYPOINT;
-                        }
-                    }
-
-                    break;
-                case NavigateToEndOfCurrentRouteState.CROSSING_ZONE:
-                    await CrossZoneTask(zoneCrossing);
-                    break;
-                case NavigateToEndOfCurrentRouteState.CROSSED_ZONE:
-                case NavigateToEndOfCurrentRouteState.ARRIVED_AT_END_OF_ROUTE:
-                    break;
-            }
         }
 
         public bool PlayerIsWithinSafeWalkingDistanceOfCurrentFarmingConfig()
@@ -634,105 +391,6 @@ namespace WoWHelper
 
             float closestWaypointDistance = WowPathfinding.GetDistanceToClosestWaypoint(WorldState.PlayerLocation, CurrentRoute.Waypoints);
             return closestWaypointDistance <= WowConstants.MAX_DISTANCE_FROM_ROUTE_WAYPOINT;
-        }
-
-        public async Task PlayerFindEnemyTargetGoalTask()
-        {
-            UpdateCurrentFindEnemyTargetState();
-            Console.WriteLine($"PlayerFindEnemyTargetGoalTask, CurrentFindEnemyTargetState = {CurrentFindEnemyTargetState}, Walking? {WalkingForward}");
-
-            switch (CurrentFindEnemyTargetState)
-            {
-                case FindEnemyTargetState.PICK_FARMING_LOCATION_CONFIG:
-                    await PickFarmingLocationConfig();
-                    CurrentFindEnemyTargetState = FindEnemyTargetState.BUILD_ROUTE_TO_FARMING_LOCATION;
-                    break;
-                case FindEnemyTargetState.BUILD_ROUTE_TO_FARMING_LOCATION:
-                    CurrentRoute = WowPathfinding.GetRouteToTarget(this, FarmingLocationConfiguration.Route);
-                    CurrentFindEnemyTargetState = FindEnemyTargetState.NAVIGATE_TO_FARMING_LOCATION;
-
-                    // Manually set the initial waypoint
-                    CurrentWaypointIndex = 0;
-                    CurrentNavigateToEndOfCurrentRouteState = NavigateToEndOfCurrentRouteState.FACE_WAYPOINT;
-                    break;
-                case FindEnemyTargetState.NAVIGATE_TO_FARMING_LOCATION:
-                    await NavigateToEndOfCurrentRouteTask();
-                    if (CurrentNavigateToEndOfCurrentRouteState == NavigateToEndOfCurrentRouteState.ARRIVED_AT_END_OF_ROUTE)
-                    {
-                        // Restore CurrentRoute and WaypointIndex
-                        CurrentRoute = FarmingLocationConfiguration.Route;
-                        CurrentWaypointIndex = -1;
-                        CurrentFindEnemyTargetState = FindEnemyTargetState.PICK_NEXT_WAYPOINT;
-                    }
-                    else if (CurrentNavigateToEndOfCurrentRouteState == NavigateToEndOfCurrentRouteState.CROSSED_ZONE)
-                    {
-                        CurrentFindEnemyTargetState = FindEnemyTargetState.BUILD_ROUTE_TO_FARMING_LOCATION;
-                    }
-                    break;
-                case FindEnemyTargetState.PICK_NEXT_WAYPOINT:
-                    PickNextWaypoint();
-                    CurrentFindEnemyTargetState = FindEnemyTargetState.FACE_WAYPOINT;
-                    Console.WriteLine($"Picked next waypoint: {CurrentWaypoint}");
-                    break;
-                case FindEnemyTargetState.FACE_WAYPOINT:
-                    await FaceWaypointTask();
-                    CurrentFindEnemyTargetState = FindEnemyTargetState.WALK_TO_WAYPOINT;
-                    break;
-                case FindEnemyTargetState.WALK_TO_WAYPOINT:
-                    await TargetEnemyTask();
-
-                    float targetDistance = Vector2.Distance(WorldState.PlayerLocation, CurrentWaypoint);
-                    bool arrived = targetDistance <= CurrentRoute.DistanceTolerance;
-                    if (arrived && CurrentRoute.ShouldStopAtWaypoint(CurrentWaypoint))
-                    {
-                        await EndWalkForwardTask();
-                    }
-                    else
-                    {
-                        await WalkToWaypointTask();
-                    }
-
-                    if (arrived)
-                    {
-                        Console.WriteLine($"Arrived at {CurrentWaypoint}, distance away {targetDistance}, picking next waypoint");
-                        CurrentFindEnemyTargetState = FindEnemyTargetState.PICK_NEXT_WAYPOINT;
-                    }
-
-                    break;
-                case FindEnemyTargetState.WALK_TO_TARGETED_ENEMY:
-                    var canStillSeeTargetMarker = await WalkToTargetMarkerTask();
-                    if (!canStillSeeTargetMarker || !WorldState.IsTargetAttackable)
-                    {
-                        CurrentFindEnemyTargetState = FindEnemyTargetState.FACE_WAYPOINT;
-                    }
-
-                    // Probably want some way of getting out of this state, but is this the right one?  CanEngageTarget
-                    // will skip out of this already
-                    if (TargetMarkerIsWithinMeleeRangeFromCenter())
-                    {
-                        await StartAttackTask();
-                        //CurrentFindEnemyTargetState = FindEnemyTargetState.START_ENGAGE_TARGETED_ENEMY;
-                    }
-                    break;
-                case FindEnemyTargetState.START_ENGAGE_TARGETED_ENEMY:
-                    // TODO: actually implement this
-                    //await EndWalkForwardTask();
-                    //await StartAttackTask();
-                    //await FaceTargetMarkerTask(refreshTargetMarker: true);
-                    await StartEngageTask();
-                    CurrentFindEnemyTargetState = FindEnemyTargetState.EXECUTE_ENGAGE_TARGETED_ENEMY;
-                    break;
-                case FindEnemyTargetState.EXECUTE_ENGAGE_TARGETED_ENEMY:
-                    // TODO: actually implement this
-                    //await EndWalkForwardTask();
-                    //await StartAttackTask();
-                    //await FaceTargetMarkerTask(refreshTargetMarker: true);
-                    if (!await ExecuteEngageTask())
-                    {
-                        CurrentFindEnemyTargetState = FindEnemyTargetState.FACE_WAYPOINT;
-                    }
-                    break;
-            }
         }
 
         public bool TryGetTargetMarkerDistanceFromCenter(out double distanceFromCenter)
@@ -758,83 +416,6 @@ namespace WoWHelper
             }
 
             return false;
-        }
-
-        public async Task TargetEnemyTask()
-        {
-            if (GeneralHelpers.CurrentTimeInsideDuration(LastFindTargetTime, WowConstants.TIME_BETWEEN_FIND_TARGET_MILLIS))
-            {
-                return;
-            }
-
-            LastFindTargetTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            FindTargetCount++;
-
-            if (FarmingLocationConfiguration.TargetFindMethod == TargetFindMethod.TAB)
-            {
-                await WowInput.PressKey(WowInput.TAB_TARGET);
-            }
-            else if (FarmingLocationConfiguration.TargetFindMethod == TargetFindMethod.MACRO)
-            {
-                await WowInput.PressKey(WowInput.FIND_TARGET_MACRO);
-            }
-            else if (FarmingLocationConfiguration.TargetFindMethod == TargetFindMethod.ALTERNATE)
-            {
-                if (FindTargetCount % 2 == 0)
-                {
-                    await WowInput.PressKey(WowInput.TAB_TARGET);
-                }
-                else
-                {
-                    await WowInput.PressKey(WowInput.FIND_TARGET_MACRO);
-                }
-            }
-        }
-
-        public void UpdateCurrentFindEnemyTargetState()
-        {
-            // TODO: These first 4 levels where Warrior doesn't have charge are really funky, try and figure out a cleaner way to handle it all... or not
-
-            if (FarmingLocationConfiguration == null)
-            {
-                return;
-            }
-
-            // TODO: invert the logic here so we opt in instead of opt out?
-            // Not yet done initial setup like picking a waypoint? Wait until we've done that
-            if (CurrentFindEnemyTargetState == FindEnemyTargetState.PICK_FARMING_LOCATION_CONFIG || 
-                CurrentFindEnemyTargetState == FindEnemyTargetState.PICK_NEXT_WAYPOINT ||
-                CurrentFindEnemyTargetState == FindEnemyTargetState.BUILD_ROUTE_TO_FARMING_LOCATION ||
-                CurrentFindEnemyTargetState == FindEnemyTargetState.NAVIGATE_TO_FARMING_LOCATION)
-            {
-                return;
-            }
-
-            // Already engaging a target? Stay the course
-            if (CurrentFindEnemyTargetState == FindEnemyTargetState.START_ENGAGE_TARGETED_ENEMY ||
-                CurrentFindEnemyTargetState == FindEnemyTargetState.EXECUTE_ENGAGE_TARGETED_ENEMY)
-            {
-                return;
-            }
-
-            if (GeneralHelpers.CurrentTimeInsideDuration(LastLineOfSightBailoutTime, WowConstants.LINE_OF_SIGHT_RETARGET_SUPPRESS_MILLIS))
-            {
-                return;
-            }
-
-            if (CanEngageTarget())
-            {
-                CurrentFindEnemyTargetState = FindEnemyTargetState.START_ENGAGE_TARGETED_ENEMY;
-                return;
-            }
-
-            if (FarmingLocationConfiguration.ChaseOutOfRangeTargets &&
-                !GeneralHelpers.CurrentTimeInsideDuration(LastFindTargetMarkerTime, PATHFINDING_TARGET_MARKER_SCAN_INTERVAL_MILLIS) &&
-                TryFindTargetMarkerOnScreen())
-            {
-                CurrentFindEnemyTargetState = FindEnemyTargetState.WALK_TO_TARGETED_ENEMY;
-                return;
-            }
         }
 
         public bool TryFindTargetMarkerOnScreen()
