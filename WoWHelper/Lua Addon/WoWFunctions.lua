@@ -1757,7 +1757,8 @@ local ARMOR_PROFICIENCY_SPELL_BY_SUBCLASS = {
 }
 
 -- Per-class stat weights for scoring gear. "armor" is the item's base armor
--- value (GetItemStats' RESISTANCE0_NAME key). Rough leveling weights for how
+-- value (GetItemStats' RESISTANCE0_NAME key); it must stay above 0, or plain
+-- gear with no stats scores 0 and never even fills an empty slot. Rough leveling weights for how
 -- each class is actually played by the bot (Warrior melee, Shaman
 -- Rockbiter-melee + shocks, Warlock caster) -- tune as needed. Stats not
 -- listed here (resistances, weapon-only stats, etc.) contribute nothing.
@@ -1767,7 +1768,7 @@ local AUTO_EQUIP_STAT_WEIGHTS = {
         ITEM_MOD_AGILITY_SHORT = 0.7,
         ITEM_MOD_STAMINA_SHORT = 0.6,
         ITEM_MOD_SPIRIT_SHORT = 0.05,
-        RESISTANCE0_NAME = 0,
+        RESISTANCE0_NAME = 0.05,
     },
     SHAMAN = {
         ITEM_MOD_STRENGTH_SHORT = 1.0,
@@ -1775,13 +1776,13 @@ local AUTO_EQUIP_STAT_WEIGHTS = {
         ITEM_MOD_STAMINA_SHORT = 0.6,
         ITEM_MOD_INTELLECT_SHORT = 0.5,
         ITEM_MOD_SPIRIT_SHORT = 0.2,
-        RESISTANCE0_NAME = 0,
+        RESISTANCE0_NAME = 0.05,
     },
     WARLOCK = {
         ITEM_MOD_STAMINA_SHORT = 1.0,
         ITEM_MOD_INTELLECT_SHORT = 0.8,
         ITEM_MOD_SPIRIT_SHORT = 0.6,
-        RESISTANCE0_NAME = 0,
+        RESISTANCE0_NAME = 0.05,
     },
     -- The classes below are still stubs on the bot side, so these are
     -- generic leveling weights (melee Rogue/Paladin, Agility Hunter, caster
@@ -1792,7 +1793,7 @@ local AUTO_EQUIP_STAT_WEIGHTS = {
         ITEM_MOD_STRENGTH_SHORT = 0.5,
         ITEM_MOD_STAMINA_SHORT = 0.6,
         ITEM_MOD_SPIRIT_SHORT = 0.05,
-        RESISTANCE0_NAME = 0,
+        RESISTANCE0_NAME = 0.05,
     },
     PALADIN = {
         ITEM_MOD_STRENGTH_SHORT = 1.0,
@@ -1800,7 +1801,7 @@ local AUTO_EQUIP_STAT_WEIGHTS = {
         ITEM_MOD_STAMINA_SHORT = 0.6,
         ITEM_MOD_INTELLECT_SHORT = 0.4,
         ITEM_MOD_SPIRIT_SHORT = 0.2,
-        RESISTANCE0_NAME = 0,
+        RESISTANCE0_NAME = 0.05,
     },
     HUNTER = {
         ITEM_MOD_AGILITY_SHORT = 1.0,
@@ -1808,19 +1809,19 @@ local AUTO_EQUIP_STAT_WEIGHTS = {
         ITEM_MOD_INTELLECT_SHORT = 0.3,
         ITEM_MOD_STRENGTH_SHORT = 0.1,
         ITEM_MOD_SPIRIT_SHORT = 0.1,
-        RESISTANCE0_NAME = 0,
+        RESISTANCE0_NAME = 0.05,
     },
     PRIEST = {
         ITEM_MOD_INTELLECT_SHORT = 1.0,
         ITEM_MOD_STAMINA_SHORT = 0.8,
         ITEM_MOD_SPIRIT_SHORT = 0.8,
-        RESISTANCE0_NAME = 0,
+        RESISTANCE0_NAME = 0.05,
     },
     MAGE = {
         ITEM_MOD_INTELLECT_SHORT = 1.0,
         ITEM_MOD_STAMINA_SHORT = 0.8,
         ITEM_MOD_SPIRIT_SHORT = 0.5,
-        RESISTANCE0_NAME = 0,
+        RESISTANCE0_NAME = 0.05,
     },
     DRUID = {
         ITEM_MOD_STAMINA_SHORT = 0.8,
@@ -1828,7 +1829,7 @@ local AUTO_EQUIP_STAT_WEIGHTS = {
         ITEM_MOD_STRENGTH_SHORT = 0.6,
         ITEM_MOD_AGILITY_SHORT = 0.5,
         ITEM_MOD_SPIRIT_SHORT = 0.5,
-        RESISTANCE0_NAME = 0,
+        RESISTANCE0_NAME = 0.05,
     },
 }
 
