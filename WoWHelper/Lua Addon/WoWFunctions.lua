@@ -2836,8 +2836,9 @@ INITIAL_CVAR_SETTINGS = {
     { cvar = "autointeract", value = "0", why = "click-to-move off" },
 }
 
--- { key, action }: keys the bot presses, bound to what it expects. These are
--- the client defaults, set explicitly in case a character's bindings differ.
+-- { key, action }: keys the bot presses, bound to what it expects. Apart from
+-- the camera view keys at the end, these are the client defaults, set
+-- explicitly in case a character's bindings differ.
 INITIAL_KEY_BINDINGS = {
     { key = "W",     action = "MOVEFORWARD" },
     { key = "S",     action = "MOVEBACKWARD" },
@@ -2861,6 +2862,9 @@ INITIAL_KEY_BINDINGS = {
     -- "MINUS"/"EQUALS" (confirmed live via GetBindingKey).
     { key = "-",      action = "ACTIONBUTTON11" },
     { key = "=",      action = "ACTIONBUTTON12" },
+    -- Not pressed by the bot: saved camera view, for setting it up by hand.
+    { key = "CTRL--", action = "SAVEVIEW2" },
+    { key = "CTRL-=", action = "SETVIEW2" },
 }
 
 -- Modifier combos that must be UNBOUND so the keypress falls through to the

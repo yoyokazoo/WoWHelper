@@ -583,7 +583,8 @@ character's one-time setup: the CVars in `INITIAL_CVAR_SETTINGS` (max camera
 zoom, camera following style "never adjust" (`cameraSmoothStyle` 0), no
 terrain tilt, auto loot, enemy nameplates, click-to-move off), block guild
 invites (`SetAutoDeclineGuildInvites`), binding the keys the bot presses
-(`INITIAL_KEY_BINDINGS`: movement, Tab, action bar 1-12) and unbinding the
+(`INITIAL_KEY_BINDINGS`: movement, Tab, action bar 1-12, plus Ctrl+-/Ctrl+= for
+Save/Set View 2, which the bot doesn't press) and unbinding the
 modifier combos its macros need free (`INITIAL_KEYS_TO_UNBIND`: Shift+1..=,
 Ctrl+4, Ctrl+8), then `SaveBindings`. The client's binding strings for the
 `-`/`=` keys are the literal characters (`"-"`, `"SHIFT-="`), not
