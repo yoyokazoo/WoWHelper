@@ -692,7 +692,7 @@ pressed as `SHIFT_EMERGENCY` by its `EmergencyActionTask()`).
 Paladin/Hunter have empty class rows and
 `CanEngageTarget()` returns `false`. Every stub's
 `ExecuteEngageTask()`/`SingleCombatTask()` throws `NotImplementedException`;
-Rogue overrides `ResourceIsMana` to `false`. None of them has a talent build yet (their auto-equip stat weights are generic placeholders), none but Rogue has macros, and only Rogue, Druid, Paladin, Hunter, Priest and Mage have a trainer
+Rogue overrides `ResourceIsMana` to `false`. None of them has a talent build yet (their auto-equip stat weights are generic placeholders), only Rogue and Paladin (`PALADIN_MACROS`: "2 Seal") have macros, and only Rogue, Druid, Paladin, Hunter, Priest and Mage have a trainer
 table (`ROGUE_TRAINER_SPELLS`/`DRUID_TRAINER_SPELLS`/`PALADIN_TRAINER_SPELLS`/`HUNTER_TRAINER_SPELLS`/`PRIEST_TRAINER_SPELLS`/`MAGE_TRAINER_SPELLS`).
 
 The `Screen.PrimaryScreen.Bounds`-based per-resolution lookup

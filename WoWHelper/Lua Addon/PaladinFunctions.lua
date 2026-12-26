@@ -9,7 +9,12 @@ PALADIN_CLASS_BOOL_ONE_FIELDS = {
 
 PALADIN_CLASS_BOOL_TWO_FIELDS = {}
 
-PALADIN_MACROS = {}
+PALADIN_MACROS = {
+    { name = "2 Seal", lines = {
+        "#showtooltip [nomod] Seal of Righteousness",
+        "/cast [nomod] Seal of Righteousness",
+    } },
+}
 
 -- Class trainer spells -- same shape as WARRIOR_TRAINER_SPELLS
 -- (WarriorFunctions.lua). Levels 1-60, generated from a /yyspells dump of a

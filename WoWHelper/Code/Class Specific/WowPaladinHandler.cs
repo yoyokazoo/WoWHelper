@@ -1,26 +1,127 @@
 using System;
 using System.Threading.Tasks;
+using System.Windows.Forms;
+using WoWHelper.Code;
+using WoWHelper.Code.WorldState;
 
 namespace WoWHelper
 {
-    // Stub -- no rotation or engage yet.
     public class WowPaladinHandler : WowClassHandler<WowPaladinClassState>
     {
-        public WowPaladinHandler(WowPlayer player) : base(player) { }
+        #region Input
 
-        public override Task<bool> ExecuteEngageTask()
+        private static class Input
         {
-            throw new NotImplementedException($"{nameof(WowPaladinHandler)}.{nameof(ExecuteEngageTask)}");
+            // "2 Seal" macro
+            public const Keys SEAL = Keys.D2;
         }
 
-        public override Task SingleCombatTask()
+        #endregion
+
+        #region Constants
+
+        public const int SEAL_DURATION_MILLIS = 30 * 1000;
+
+        #endregion
+
+        #region State
+
+        private long SealPressTime = 0;
+
+        public WowPaladinHandler(WowPlayer player) : base(player) { }
+
+        #endregion
+
+        #region Tasks
+
+        public override async Task SingleCombatTask()
         {
-            throw new NotImplementedException($"{nameof(WowPaladinHandler)}.{nameof(SingleCombatTask)}");
+            // First do our "Make sure we're not standing around doing nothing" checks
+            if (await Player.MeleeMakeSureWeAreAttackingEnemyTask())
+            {
+                return;
+            }
+
+            // Next, check if we need to pop any big cooldowns
+            if (await EmergencyTask())
+            {
+                return;
+            }
+
+            if (await Player.ThrowDynamiteTask())
+            {
+                return;
+            }
+
+            if (await Player.UseHealingPotionTask())
+            {
+                return;
+            }
+
+            if (ShouldCastSeal())
+            {
+                // TODO: How to cost these.  All bools that tell if we have enough mana?
+                await Player.WaitForGlobalCooldownTask();
+                await WowInput.PressKey(Input.SEAL);
+                SealPressTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            }
+        }
+
+        private bool ShouldCastSeal()
+        {
+            return !GeneralHelpers.CurrentTimeInsideDuration(SealPressTime, SEAL_DURATION_MILLIS);
+        }
+
+        public override async Task<bool> PostBattleRecoveryTask()
+        {
+            await Task.Delay(0);
+            return true;
+        }
+
+        public override async Task<bool> ExecuteEngageTask()
+        {
+            if (await Player.AbandonUnreachableEngageTarget())
+            {
+                return false;
+            }
+
+            var location = Player.FarmingLocationConfiguration;
+
+            await WowInput.PressKey(WowInput.START_ATTACK);
+            if (!await Player.WalkIntoMeleeRangeTask(giveUpCondition: () => !WorldState.IsTargetAttackable))
+            {
+                return false;
+            }
+
+            return CanEngageTarget();
         }
 
         public override bool CanEngageTarget()
         {
-            return false;
+            var location = Player.FarmingLocationConfiguration;
+            if (location == null)
+            {
+                return false;
+            }
+
+            switch (location.EngageMethod)
+            {
+                case EngagementMethod.Charge: return WorldState.IsTargetAttackable;
+                case EngagementMethod.Pull: return WorldState.IsTargetAttackable;
+                default:
+                    throw new System.NotImplementedException(
+                    $"{nameof(WowWarriorHandler)}.{nameof(CanEngageTarget)}: EngageMethod \"{location.EngageMethod}\" (from location " +
+                    $"\"{Player.CurrentRoute?.Name}\") isn't supported for Warrior -- only Charge/Pull " +
+                    $"are. This route's EngageMethod likely wasn't set up for this class.");
+            }
         }
+
+        // TBD
+        protected override async Task EmergencyActionTask()
+        {
+            await Task.Delay(0);
+        }
+
+        #endregion
     }
 }

@@ -6,13 +6,8 @@ using WoWHelper.Code.WorldState;
 
 namespace WoWHelper
 {
-    // Stub -- no rotation or engage yet.
     public class WowRogueHandler : WowClassHandler<WowRogueClassState>
     {
-        
-
-        public override bool ResourceIsMana => false;
-
         #region Input
 
         private static class Input
@@ -44,6 +39,7 @@ namespace WoWHelper
         #region State
 
         public WowRogueHandler(WowPlayer player) : base(player) { }
+        public override bool ResourceIsMana => false;
 
         #endregion
 
