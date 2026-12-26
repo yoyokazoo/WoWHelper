@@ -1,4 +1,5 @@
 ﻿using InputManager;
+using System;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -94,6 +95,37 @@ namespace WoWHelper.Code
 
         #endregion
 
+        #region Mouse Clicks
+
+        private const int CLICK_BUFFER_MILLIS = 25;
+        private const int CLICK_SETTLE_MILLIS = 50;
+        private const int CLICK_HOLD_MILLIS = 20;
+
+        // Moves the cursor, then clicks, with gaps so the move and the click can't land in the
+        // same WoW frame. Without them WoW may treat the cursor jump as a drag with the
+        // button held, which changes the camera pitch (and nothing ever resets it).
+        // The buffer at the start is in case the previous caller pressed or moved something right
+        // before this without waiting; the one at the end protects whatever comes next.
+        public static async Task ClickAtTask(int x, int y, Mouse.MouseKeys button)
+        {
+            await Task.Delay(CLICK_BUFFER_MILLIS);
+
+            var start = Cursor.Position;
+            Mouse.Move(x, y);
+            await Task.Delay(CLICK_SETTLE_MILLIS);
+
+            var beforeClick = Cursor.Position;
+            Mouse.ButtonDown(button);
+            await Task.Delay(CLICK_HOLD_MILLIS);
+            Mouse.ButtonUp(button);
+            await Task.Delay(CLICK_BUFFER_MILLIS);
+
+            // For matching against the next time the camera gets messed up
+            Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} ClickAtTask {button}: target ({x}, {y}), cursor start {start}, before click {beforeClick}, after click {Cursor.Position}");
+        }
+
+        #endregion
+
         #region Chat Typing
 
         // Types a line into chat and sends it, e.g. TypeChatLineTask("/yytarget Mottled,Scorpid").
@@ -163,6 +195,7 @@ namespace WoWHelper.Code
             Keyboard.KeyUp(LatestShiftKey);
             Keyboard.KeyUp(LatestControlKey);
             Keyboard.KeyUp(Keys.LShiftKey);
+            Mouse.ButtonUp(Mouse.MouseKeys.Left);
             Mouse.ButtonUp(Mouse.MouseKeys.Right);
         }
 

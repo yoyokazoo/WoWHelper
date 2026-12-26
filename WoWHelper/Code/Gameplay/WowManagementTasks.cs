@@ -53,8 +53,7 @@ namespace WoWHelper
             }
 
             Console.WriteLine($"Clicking on window to doubly make sure we have input focus");
-            Mouse.Move(ScreenConfiguration.LootDefaultX, ScreenConfiguration.LootDefaultY);
-            Mouse.PressButton(Mouse.MouseKeys.Left);
+            await WowInput.ClickAtTask(ScreenConfiguration.LootDefaultX, ScreenConfiguration.LootDefaultY, Mouse.MouseKeys.Left);
             await Task.Delay(300);
 
             await KeyUpMovementKeys();
@@ -410,16 +409,14 @@ namespace WoWHelper
 
         public async Task<bool> LootTask(Point lootPoint)
         {
-            Mouse.Move(lootPoint.X, lootPoint.Y);
-            Mouse.PressButton(Mouse.MouseKeys.Right);
+            await WowInput.ClickAtTask(lootPoint.X, lootPoint.Y, Mouse.MouseKeys.Right);
             await WaitUnlessInCombatTask(1500);
             return true;
         }
 
         public async Task<bool> SkinTask(Point lootPoint)
         {
-            Mouse.Move(lootPoint.X, lootPoint.Y);
-            Mouse.PressButton(Mouse.MouseKeys.Right);
+            await WowInput.ClickAtTask(lootPoint.X, lootPoint.Y, Mouse.MouseKeys.Right);
 
             // Give the client a moment to register the right-click and start the Skinning
             // cast bar, then check WorldState.IsCurrentlySkinning (see UIFunctions.lua's
@@ -563,8 +560,7 @@ namespace WoWHelper
 
         public async Task InteractWithNPCTask()
         {
-            Mouse.Move(ScreenConfiguration.Resolution.Width / 2, ScreenConfiguration.Resolution.Height / 2);
-            Mouse.PressButton(Mouse.MouseKeys.Right);
+            await WowInput.ClickAtTask(ScreenConfiguration.Resolution.Width / 2, ScreenConfiguration.Resolution.Height / 2, Mouse.MouseKeys.Right);
             await WaitUnlessInCombatTask(WowConstants.NPC_INTERACT_WAIT_MILLIS);
         }
     }

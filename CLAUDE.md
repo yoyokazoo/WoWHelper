@@ -1105,6 +1105,10 @@ of truth — edits should be made here, not in the WoW install directory.
   on the first pathfinding tick after combat ends.
 - **`Constants/`** — `WowInput.cs` maps shared (class-agnostic) logical actions to keybinds/macros the
   bot presses (expects specific in-game keybinds/macros to be set up to match),
+  and holds the input helpers. Click in the game world through
+  `WowInput.ClickAtTask`, never a bare `Mouse.Move` + `Mouse.PressButton`: with no
+  gap between them, WoW may read the cursor jump as a camera drag (suspected cause
+  of the camera pitch occasionally changing mid-run; it logs each click's cursor positions),
   `WowPlayerConstants.cs` / `WowGameplayConstants.cs` hold shared thresholds/timings (class-specific keybinds and tuning live privately on each `Wow*Handler`) -- both are halves of one `static partial class WowConstants` (namespace `WoWHelper.Code`), so a constant can move between files without touching call sites.
 - **`Shared/`** — `KeyPoller` (global ESC-to-stop hotkey + cleanup),
   `GeneralHelpers` (stateless `ChangeStateBasedOnTaskResult`/`CurrentTimeInsideDuration`),
