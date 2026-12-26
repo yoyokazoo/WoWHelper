@@ -23,8 +23,13 @@ PALADIN_CLASS_BOOL_TWO_FIELDS = {}
 
 PALADIN_MACROS = {
     { name = "2 Seal", lines = {
-        "#showtooltip [nomod] Seal of Righteousness; Devotion Aura",
+        "#showtooltip [nomod] Seal of Righteousness; Judgement",
         "/cast [nomod] Seal of Righteousness",
+        "/cast [mod:shift] Judgement",
+    } },
+    { name = "3 Buff", lines = {
+        "#showtooltip [nomod] Blessing of Might; Devotion Aura",
+        "/cast [nomod] Blessing of Might",
         "/cast [mod:shift] Devotion Aura",
     } },
 }

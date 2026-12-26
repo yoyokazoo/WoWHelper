@@ -12,9 +12,13 @@ namespace WoWHelper
 
         private static class Input
         {
-            // "2 Seal" macro
+            // "2 Seal" macro (PALADIN_MACROS, PaladinFunctions.lua)
             public const Keys SEAL = Keys.D2;
-            public const Keys SHIFT_DEVOTION_AURA = Keys.D2;
+            public const Keys SHIFT_JUDGEMENT = Keys.D2;
+
+            // "3 Buff" macro
+            public const Keys BLESSING_OF_MIGHT = Keys.D3;
+            public const Keys SHIFT_DEVOTION_AURA = Keys.D3;
         }
 
         #endregion
