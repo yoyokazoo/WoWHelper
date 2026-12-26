@@ -51,6 +51,11 @@ namespace WoWHelper.Code
         // How long to wait for auto-sell/train/repair
         public const long NPC_INTERACT_WAIT_MILLIS = 15 * 1000;
 
+        // After that, how long to wait for the addon to report the sell/train/repair worked before
+        // retrying, then logging out. Keep above RARE_STATE_REFRESH_INTERVAL_SECONDS (60s, WoWFunctions.lua),
+        // since those flags can lag by that much.
+        public const long NPC_INTERACT_RESULT_TIMEOUT_MILLIS = 2 * 60 * 1000; // 2 minutes
+
         // Pink Target Marker box on nameplates
         public static readonly Color TARGET_MARKER_COLOR = Color.FromArgb(255, 0, 255);
 

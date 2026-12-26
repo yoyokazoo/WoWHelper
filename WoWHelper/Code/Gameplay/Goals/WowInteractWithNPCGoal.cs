@@ -27,6 +27,11 @@ namespace WoWHelper
 
         private WowNPCConfiguration npcTarget;
 
+        // When we started waiting in DONE_INTERACTING_WITH_NPC, and whether this is already the
+        // second attempt.
+        private long doneInteractingTime;
+        private bool hasRetried;
+
         // isGoalSatisfied: the WorldState flag the addon flips once the interaction worked
         // (e.g. bags no longer full). Those flags are interval-cached on the Lua side and can
         // lag by up to a minute, so DONE_INTERACTING_WITH_NPC waits for it.
@@ -41,7 +46,12 @@ namespace WoWHelper
         // a trip interrupted by combat, since the fight may have moved us off the old route.
         protected override InteractWithNPCState InitialState => InteractWithNPCState.PICK_NPC_TO_INTERACT_WITH;
 
-        // TODO: give up if we've been waiting in DONE_INTERACTING_WITH_NPC too long.
+        protected override Task OnEnterTask()
+        {
+            hasRetried = false;
+            return Task.CompletedTask;
+        }
+
         public override bool IsComplete => State == InteractWithNPCState.DONE_INTERACTING_WITH_NPC && isGoalSatisfied(Player.WorldState);
 
         public override async Task ExecuteTask()
@@ -71,12 +81,38 @@ namespace WoWHelper
                     break;
                 case InteractWithNPCState.INTERACT_WITH_NPC:
                     await Player.InteractWithNPCTask();
+                    doneInteractingTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
                     TransitionTo(InteractWithNPCState.DONE_INTERACTING_WITH_NPC);
                     break;
                 case InteractWithNPCState.DONE_INTERACTING_WITH_NPC:
-                    // Wait here until the addon's flag updates (IsComplete).
+                    // Wait here until the addon's flag updates (IsComplete), or we give up.
+                    HandleInteractionTimeout();
                     break;
             }
+        }
+
+        // First timeout: start the whole goal over. Second: log out.
+        private void HandleInteractionTimeout()
+        {
+            // LogoutTriggered: already gave up, so don't Slack again every tick until LOG_OUT is picked.
+            if (Player.LogoutTriggered ||
+                isGoalSatisfied(Player.WorldState) ||
+                GeneralHelpers.CurrentTimeInsideDuration(doneInteractingTime, WowConstants.NPC_INTERACT_RESULT_TIMEOUT_MILLIS))
+            {
+                return;
+            }
+
+            if (!hasRetried)
+            {
+                Console.WriteLine($"{requiredRoles} at {npcTarget.Route} didn't work within {WowConstants.NPC_INTERACT_RESULT_TIMEOUT_MILLIS / 1000}s, trying again");
+                hasRetried = true;
+                TransitionTo(InitialState);
+                return;
+            }
+
+            Player.SetLogoutVariablesAndSlack(
+                $"{requiredRoles} goal failed twice at {npcTarget.Route} (waited {WowConstants.NPC_INTERACT_RESULT_TIMEOUT_MILLIS / 1000}s each time), " +
+                $"logging out. In {Player.WorldState.CurrentZone} at {Player.WorldState.PlayerLocation}");
         }
     }
 }

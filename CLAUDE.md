@@ -737,7 +737,9 @@ of truth — edits should be made here, not in the WoW install directory.
   `WowIdleGoal` (NONE), `WowFightGoal`, `WowFindEnemyTargetGoal`,
   `WowLogoutGoal`, `WowBattleRecoveryGoal`, three `WowInteractWithNPCGoal`s
   (SELL/TRAIN/REPAIR, each with an `NPCRoles` and the WorldState check that
-  says it's done), and `WowUnimplementedGoal` (TRAVEL/SET_HEARTH: Slack-alert
+  says it's done; if that check isn't true within
+  `NPC_INTERACT_RESULT_TIMEOUT_MILLIS` (2 min) of interacting, the goal starts
+  over once, then a second timeout Slack-alerts and logs out), and `WowUnimplementedGoal` (TRAVEL/SET_HEARTH: Slack-alert
   and exit). Stateless goals derive from `WowSingleStateGoal`, which has one
   placeholder state. The plain state machines are `WowRouteNavigator` (walks
   `WowPlayer.CurrentRoute` to its end or through its zone crossing; owned by
