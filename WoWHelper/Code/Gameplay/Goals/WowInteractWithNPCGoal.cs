@@ -82,7 +82,7 @@ namespace WoWHelper
                     break;
                 case InteractWithNPCState.VERIFY_INTERACT_SETTINGS:
                     VerifyInteractSettings();
-                    TransitionTo(InteractWithNPCState.DONE_INTERACTING_WITH_NPC);
+                    TransitionTo(InteractWithNPCState.INTERACT_WITH_NPC);
                     break;
                 case InteractWithNPCState.INTERACT_WITH_NPC:
                     await Player.InteractWithNPCTask();
