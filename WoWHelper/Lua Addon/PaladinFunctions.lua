@@ -1,18 +1,31 @@
 ------------------------------------------------------------
 -- Paladin-specific game-state checks, and Paladin's Class pixel-row field
 -- lists (PALADIN_CLASS_BOOL_ONE/TWO_FIELDS), decoded on the C# side by
--- WowPaladinClassState in the same order. Stub -- nothing class-specific yet.
+-- WowPaladinClassState in the same order.
 ------------------------------------------------------------
 
+-- Same shape as ShouldCastRockbiterWeapon (ShamanFunctions.lua): known,
+-- usable, and not already up. Uses the remembered buff read so an aura turned
+-- on before a fight still counts as up through combat, where Midnight-rules
+-- clients block aura reads. One turned on mid-combat isn't seen until combat
+-- ends.
+-- Devotion Aura Rank 1, 465
+function ShouldCastDevotionAura()
+    return Compat_IsSpellKnown(465) and IsSpellUsable(465)
+        and not HasBuffNamedOrRemembered("Devotion Aura")
+end
+
 PALADIN_CLASS_BOOL_ONE_FIELDS = {
+    "ShouldCastDevotionAura",  -- 1 (R1)
 }
 
 PALADIN_CLASS_BOOL_TWO_FIELDS = {}
 
 PALADIN_MACROS = {
     { name = "2 Seal", lines = {
-        "#showtooltip [nomod] Seal of Righteousness",
+        "#showtooltip [nomod] Seal of Righteousness; Devotion Aura",
         "/cast [nomod] Seal of Righteousness",
+        "/cast [mod:shift] Devotion Aura",
     } },
 }
 

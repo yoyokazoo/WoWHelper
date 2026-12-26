@@ -14,6 +14,7 @@ namespace WoWHelper
         {
             // "2 Seal" macro
             public const Keys SEAL = Keys.D2;
+            public const Keys SHIFT_DEVOTION_AURA = Keys.D2;
         }
 
         #endregion
@@ -120,6 +121,17 @@ namespace WoWHelper
         protected override async Task EmergencyActionTask()
         {
             await Task.Delay(0);
+        }
+
+        public override async Task<bool> PreBattleBuffingTask()
+        {
+            if (ClassState.ShouldCastDevotionAura)
+            {
+                await Player.WaitForGlobalCooldownTask();
+                await WowInput.PressKeyWithShift(Input.SHIFT_DEVOTION_AURA);
+            }
+
+            return true;
         }
 
         #endregion

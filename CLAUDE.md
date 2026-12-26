@@ -689,7 +689,9 @@ decoded via `PixelRowBits.UInt(2, 3)` into `WowRogueClassState.ComboPoints`.
 Nothing consumes it yet; Rogue also has macros (`ROGUE_MACROS`:
 "2 SS" Sinister Strike/shift-Throw, "3 Exe" Eviscerate/shift-Slice and Dice, "7 SHIT" Evasion + Elune's Light,
 pressed as `SHIFT_EMERGENCY` by its `EmergencyActionTask()`).
-Paladin/Hunter have empty class rows and
+Paladin lists `ShouldCastDevotionAura` as ClassBoolOne box 1 (known, usable
+and not already up, via `HasBuffNamedOrRemembered`), decoded into `WowPaladinClassState`; nothing
+consumes it yet. Hunter has empty class rows and its
 `CanEngageTarget()` returns `false`. Every stub's
 `ExecuteEngageTask()`/`SingleCombatTask()` throws `NotImplementedException`;
 Rogue overrides `ResourceIsMana` to `false`. None of them has a talent build yet (their auto-equip stat weights are generic placeholders), only Rogue and Paladin (`PALADIN_MACROS`: "2 Seal") have macros, and only Rogue, Druid, Paladin, Hunter, Priest and Mage have a trainer
