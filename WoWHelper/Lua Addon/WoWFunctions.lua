@@ -3001,8 +3001,8 @@ MULTI_BOOL_ONE_FIELDS = {
     "IsTargetFireImmune",           -- 16 (G8)
     "HasRecentTargetEvade",         -- 17 (B1) YoyokazooUI.lua
     "HasTarget",                    -- 18 (B2) (was IsPlayerWarrior -- class is now MultiIntTwo byte 1)
-    RESERVED,                       -- 19 (B3) formerly IsPlayerMage
-    RESERVED,                       -- 20 (B4) formerly IsPlayerShaman
+    "IsAutoRepairEnabled",          -- 19 (B3) /yyconfig setting, YoyokazooUI.lua
+    "IsAutoTrainSkillsEnabled",     -- 20 (B4) /yyconfig setting, YoyokazooUI.lua
     "IsPlayerPoisoned",             -- 21 (B5)
     "IsPlayerDiseased",             -- 22 (B6)
     "IsTargetNatureImmune",         -- 23 (B7)
@@ -3013,7 +3013,7 @@ MULTI_BOOL_TWO_FIELDS = {
     "IsTargetLongRangeCaster",      --  1 (R1)
     "IsLogoffMobSeen",              --  2 (R2)
     "IsCurrentlySkinning",          --  3 (R3)
-    RESERVED,                       --  4 (R4) formerly IsPlayerWarlock -- class is now MultiIntTwo byte 1
+    "IsAutoSellEnabled",            --  4 (R4) /yyconfig setting (any mode but "off"), YoyokazooUI.lua
     "IsTargetBleedImmune",          --  5 (R5)
     "IsTargetFearCaster",           --  6 (R6)
     "HasRecentFacingWrongWayError", --  7 (R7) red error toasts: YoyokazooUI.lua

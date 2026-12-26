@@ -55,6 +55,14 @@ namespace WoWHelper
         public bool PlayerIsDiseased { get; private set; }
         public bool TargetRecentlyEvaded { get; private set; }
 
+        // MultiBoolOne boxes 19/20 and MultiBoolTwo box 4. The addon's /yyconfig "Auto-repair",
+        // "Auto-train skills" and "Auto-sell" settings (IsAutoRepairEnabled()/
+        // IsAutoTrainSkillsEnabled()/IsAutoSellEnabled() in YoyokazooUI.lua). AutoSellIsOn is
+        // true for every auto-sell mode except "off".
+        public bool AutoRepairIsOn { get; private set; }
+        public bool AutoTrainIsOn { get; private set; }
+        public bool AutoSellIsOn { get; private set; }
+
         // MultiBoolTwo boxes 1-3/5-6 (see MULTI_BOOL_TWO_FIELDS in WoWFunctions.lua).
         public bool IsTargetLongRangeCaster { get; private set; }
         public bool LogoffMobSeen { get; private set; }
@@ -255,7 +263,8 @@ namespace WoWHelper
 
             HasTarget = bits[18];
 
-            // 19-20 reserved (formerly class bits -- see PlayerClass).
+            AutoRepairIsOn = bits[19];
+            AutoTrainIsOn = bits[20];
 
             PlayerIsPoisoned = bits[21];
             PlayerIsDiseased = bits[22];
@@ -269,8 +278,7 @@ namespace WoWHelper
             IsTargetLongRangeCaster = bits[1];
             LogoffMobSeen = bits[2];
             IsCurrentlySkinning = bits[3];
-
-            // 4 reserved (formerly the Warlock class bit -- see PlayerClass).
+            AutoSellIsOn = bits[4];
             IsTargetBleedImmune = bits[5];
             IsTargetFearCaster = bits[6];
             FacingWrongWay = bits[7];

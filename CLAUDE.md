@@ -74,8 +74,8 @@ order. Row N covers physical y = 3N to 3N+2 (read at y = 3N+1):
 | 4 | Map X | fixed point | `MapX` |
 | 5 | Map Y | fixed point | `MapY` |
 | 6 | Facing, degrees | fixed point | `FacingDegrees` |
-| 7 | `MultiBoolOne` — `MULTI_BOOL_ONE_FIELDS` (class-agnostic, all 24 boxes used or reserved) | bool fields | various `WowWorldState` bools |
-| 8 | `MultiBoolTwo` — `MULTI_BOOL_TWO_FIELDS` (class-agnostic — all 24 boxes used) | bool fields | `IsTargetLongRangeCaster`/`LogoffMobSeen`/`IsCurrentlySkinning`/`IsTargetBleedImmune`/`IsTargetFearCaster`/`LogoutOnLowDynamiteEnabled`/`LogoutOnFullBagsEnabled`/`HasDesiredWorldBuff`/`HighLatency`/`CombatStalemate`/`AllSkillsKnownForThisLevel`/`CanAffordToTrainAllSkills`/`GearNeedsRepair`/`IsTargetAttackable`/`Underwater`/`PlayerIsHorde`/`HasTakenDamageThisCombat`, plus the red error toast flags `FacingWrongWay`/`TargetNeedsToBeInFront`/`InvalidTarget`/`OutOfRange`/`NotInLineOfSight`/`NoPathAvailable` |
+| 7 | `MultiBoolOne` — `MULTI_BOOL_ONE_FIELDS` (class-agnostic — all 24 boxes used) | bool fields | various `WowWorldState` bools |
+| 8 | `MultiBoolTwo` — `MULTI_BOOL_TWO_FIELDS` (class-agnostic — all 24 boxes used) | bool fields | `IsTargetLongRangeCaster`/`LogoffMobSeen`/`IsCurrentlySkinning`/`AutoSellIsOn`/`IsTargetBleedImmune`/`IsTargetFearCaster`/`LogoutOnLowDynamiteEnabled`/`LogoutOnFullBagsEnabled`/`HasDesiredWorldBuff`/`HighLatency`/`CombatStalemate`/`AllSkillsKnownForThisLevel`/`CanAffordToTrainAllSkills`/`GearNeedsRepair`/`IsTargetAttackable`/`Underwater`/`PlayerIsHorde`/`HasTakenDamageThisCombat`, plus the red error toast flags `FacingWrongWay`/`TargetNeedsToBeInFront`/`InvalidTarget`/`OutOfRange`/`NotInLineOfSight`/`NoPathAvailable` |
 | 9 | `ClassBoolOne` — `<CLASS>_CLASS_BOOL_ONE_FIELDS` (class-specific) | bool fields | a `WowClassState` subtype (see C# architecture section) |
 | 10 | `ClassBoolTwo` — `<CLASS>_CLASS_BOOL_TWO_FIELDS` (class-specific — only Shaman's boxes 1-3 used so far) | bool fields | a `WowClassState` subtype (Shaman: `IsInEarthShockRange`/`HasClearcasting`/`CanCastFrostShock`) |
 | 11 | `MultiIntOne` — attacker count, player level, zone ID | bytes | `AttackerCount`/`PlayerLevel`/`CurrentZone` |
@@ -297,7 +297,12 @@ on the C# side consumes it yet; the intended use is never pressing
 in front of us (how a cleared Rogue throw-pull ended up attacking an
 unrelated mob).
 
-B3-B4 are `RESERVED`. B2-B4 were per-class "is the player X" bits
+B3 is `WowWorldState.AutoRepairIsOn` (`IsAutoRepairEnabled()`) and B4 is
+`AutoTrainIsOn` (`IsAutoTrainSkillsEnabled()`); together with `MultiBoolTwo`'s
+R4, `AutoSellIsOn` (`IsAutoSellEnabled()`, true for any auto-sell mode but
+`"off"`), they report the `/yyconfig` settings of the same names. Nothing on
+the C# side consumes them yet. Both generic bool rows are now full, so the
+next class-agnostic bool needs a new row. B2-B4 were per-class "is the player X" bits
 (Warrior/Mage/Shaman, plus Warlock in `MultiBoolTwo`'s R4), retired when
 support expanded to all 9 classes and one bit per class no longer fit.
 
@@ -343,8 +348,8 @@ regardless of player state, same as the level-up check there), and R3 is
 current cast, `UnitCastingInfo("player") == "Skinning"` — Skinning is a
 regular cast-bar action, not a channel, and isn't cast via a normal
 spellbook ID the way e.g. `CanCurePoison`'s `IsSpellKnownByName()` match is);
-and R4 is `RESERVED` (formerly the Warlock class bit — see the `MultiIntTwo`
-class ID note above). R5 is
+and R4 is `AutoSellIsOn` (formerly the Warlock class bit — see the
+`MultiBoolOne` B3-B4 note above). R5 is
 `WowWorldState.IsTargetBleedImmune` (per-mob, from `BLEED_IMMUNE_MOB_NAMES`
 in `CreatureConfig.lua` — mobs not worth (re)applying Rend to) and R6 is
 `IsTargetFearCaster` (per-mob, from `FEAR_CASTER_MOB_NAMES` in
@@ -1416,9 +1421,8 @@ of truth — edits should be made here, not in the WoW install directory.
   fires, so a chain from an earlier merchant visit (or one interrupted by the
   window closing early) can never fire a stale sell on whatever's now open —
   `UseContainerItem` on a closed merchant would use/equip the item instead of
-  selling it. This is Lua-only, like the "Dynamite item"/"Healing potion"
-  selectors — the bot doesn't need to know it happened, so nothing here
-  reaches the pixel row. `/yysell allowlist`/`/yysell blocklist` dry-runs a
+  selling it. The selling itself is Lua-only; only whether auto-sell is on
+  reaches the pixel row (`AutoSellIsOn`). `/yysell allowlist`/`/yysell blocklist` dry-runs a
   specific mode regardless of the saved one. The bag scan against this client's actual
   `C_Container.GetContainerItemInfo` table shape (`quality`/`hasNoValue`
   field names) is confirmed live (see the comment above

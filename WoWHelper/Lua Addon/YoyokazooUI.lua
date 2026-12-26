@@ -116,9 +116,8 @@ end
 
 -- Auto-sell to an open merchant (see the MERCHANT_SHOW handling below) --
 -- "off"/"allowlist"/"blocklist", see AUTO_SELL_MODE_CHOICES (WoWFunctions.lua).
--- Defaults to "off". Lua-only, like the dynamite item/healing potion
--- selectors -- never piped to the C# side, since the bot
--- doesn't need to know it happened. Replaced the old autoSellJunk boolean
+-- Defaults to "off". The C# side only sees whether it's on at all
+-- (IsAutoSellEnabled(), WowWorldState.AutoSellIsOn), not the mode. Replaced the old autoSellJunk boolean
 -- (its "on" behavior is now "allowlist"); the stale field is dropped rather
 -- than migrated, so everyone starts from the new "off" default.
 YoyokazooUIDB.autoSellJunk = nil
@@ -131,7 +130,7 @@ end
 -- durability has no unwanted side effect the way an unwanted auto-logout
 -- would. Independent of autoSellMode -- it runs whatever that's set to, since a merchant
 -- with nothing sellable in our bags might still be the one we need repairs
--- from.
+-- from. Read by the C# side as WowWorldState.AutoRepairIsOn.
 if YoyokazooUIDB.autoRepairEnabled == nil then
     YoyokazooUIDB.autoRepairEnabled = true
 end
@@ -144,7 +143,8 @@ if YoyokazooUIDB.autoEquipUpgrades == nil then
 end
 
 -- Auto-train every affordable skill when a class trainer's window opens (see
--- the TRAINER_SHOW handling below). Defaults ON. Lua-only.
+-- the TRAINER_SHOW handling below). Defaults ON. Read by the C# side as
+-- WowWorldState.AutoTrainIsOn.
 if YoyokazooUIDB.autoTrainSkills == nil then
     YoyokazooUIDB.autoTrainSkills = true
 end

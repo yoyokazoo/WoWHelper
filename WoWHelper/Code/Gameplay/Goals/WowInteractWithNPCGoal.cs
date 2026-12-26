@@ -17,6 +17,7 @@ namespace WoWHelper
             PICK_NPC_TO_INTERACT_WITH,
             BUILD_ROUTE_TO_NPC,
             NAVIGATE_ROUTE_TO_NPC,
+            VERIFY_INTERACT_SETTINGS,
             INTERACT_WITH_NPC,
             DONE_INTERACTING_WITH_NPC
         }
@@ -72,12 +73,16 @@ namespace WoWHelper
                     await navigator.ExecuteTask();
                     if (navigator.HasArrived)
                     {
-                        TransitionTo(InteractWithNPCState.INTERACT_WITH_NPC);
+                        TransitionTo(InteractWithNPCState.VERIFY_INTERACT_SETTINGS);
                     }
                     else if (navigator.HasCrossedZone)
                     {
                         TransitionTo(InteractWithNPCState.BUILD_ROUTE_TO_NPC);
                     }
+                    break;
+                case InteractWithNPCState.VERIFY_INTERACT_SETTINGS:
+                    VerifyInteractSettings();
+                    TransitionTo(InteractWithNPCState.DONE_INTERACTING_WITH_NPC);
                     break;
                 case InteractWithNPCState.INTERACT_WITH_NPC:
                     await Player.InteractWithNPCTask();
@@ -88,6 +93,32 @@ namespace WoWHelper
                     // Wait here until the addon's flag updates (IsComplete), or we give up.
                     HandleInteractionTimeout();
                     break;
+            }
+        }
+
+        private void VerifyInteractSettings()
+        {
+            bool interactionIsValid = false;
+
+            switch(Player.CurrentPlayerGoal)
+            {
+                case WowPlayerStates.PlayerGoal.SELL:
+                    interactionIsValid = Player.WorldState.AutoSellIsOn;
+                    break;
+                case WowPlayerStates.PlayerGoal.REPAIR:
+                    interactionIsValid = Player.WorldState.AutoRepairIsOn;
+                    break;
+                case WowPlayerStates.PlayerGoal.TRAIN:
+                    interactionIsValid = Player.WorldState.AutoTrainIsOn;
+                    break;
+                default:
+                    break;
+            }
+
+            if (!interactionIsValid)
+            {
+                Player.SetLogoutVariablesAndSlack(
+                    $"Got to NPC for PlayerGoal {Player.CurrentPlayerGoal}, but settings prevent interacting with the NPC.  Fix the settings then restart.");
             }
         }
 
