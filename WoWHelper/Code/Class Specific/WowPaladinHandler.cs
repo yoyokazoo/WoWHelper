@@ -107,12 +107,21 @@ namespace WoWHelper
 
             var location = Player.FarmingLocationConfiguration;
 
-            if (ShouldCastSeal())
+            if (ClassState.KnowsJudgement && ShouldCastSeal())
             {
                 await CastSealTask();
             }
 
-            await WowInput.PressKey(WowInput.START_ATTACK);
+            if (!ClassState.KnowsJudgement)
+            {
+                await WowInput.PressKey(WowInput.START_ATTACK);
+            }
+            else if(ClassState.CanCastJudgement)
+            {
+                await Player.WaitForGlobalCooldownTask();
+                await WowInput.PressKeyWithShift(Input.SHIFT_JUDGEMENT);
+            }
+
             if (!await Player.WalkIntoMeleeRangeTask(giveUpCondition: () => !WorldState.IsTargetAttackable))
             {
                 return false;

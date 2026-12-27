@@ -15,11 +15,12 @@ function ShouldCastDevotionAura()
         and not HasBuffNamedOrRemembered("Devotion Aura")
 end
 
--- Known, enough mana, and off cooldown. IsSpellUsable covers the mana check, and
+-- Known, enough mana, off cooldown, and the target is in range. IsSpellUsable covers the mana check, and
 -- should also read false with no seal active, since Judgement needs one.
 -- Judgement, 20271
 function CanCastJudgement()
     return Compat_IsSpellKnown(20271) and SpellIsCooledDown(20271) and IsSpellUsable(20271)
+        and SpellIsInRange(20271)
 end
 
 -- Remembered buff read, so a blessing cast before a fight still counts as up
@@ -29,10 +30,17 @@ function HasBlessingOfMight()
     return HasBuffNamedOrRemembered("Blessing of Might")
 end
 
+-- Trained at all, regardless of cooldown/mana/seal (see CanCastJudgement above
+-- for "ready right now"). Judgement only has one rank.
+function KnowsJudgement()
+    return Compat_IsSpellKnown(20271)
+end
+
 PALADIN_CLASS_BOOL_ONE_FIELDS = {
     "ShouldCastDevotionAura",  -- 1 (R1)
     "CanCastJudgement",        -- 2 (R2)
     "HasBlessingOfMight",      -- 3 (R3)
+    "KnowsJudgement",          -- 4 (R4)
 }
 
 PALADIN_CLASS_BOOL_TWO_FIELDS = {}

@@ -697,9 +697,10 @@ pressed as `SHIFT_EMERGENCY` by its `EmergencyActionTask()`).
 Paladin lists `ShouldCastDevotionAura` as ClassBoolOne box 1 (known, usable
 and not already up, via `HasBuffNamedOrRemembered`; consumed by
 `WowPaladinHandler.PreBattleBuffingTask`), box 2 `CanCastJudgement` (known,
-off cooldown and usable, which covers mana) and box 3 `HasBlessingOfMight`
+off cooldown, in range and usable, which covers mana), box 3 `HasBlessingOfMight`
 (`HasBuffNamedOrRemembered`, so one cast mid-combat isn't seen until combat
-ends), all decoded into `WowPaladinClassState`; nothing consumes boxes 2-3
+ends) and box 4 `KnowsJudgement` (trained at all), all decoded into
+`WowPaladinClassState`; nothing consumes box 4
 yet. Hunter has empty class rows and its
 `CanEngageTarget()` returns `false`. Every stub's
 `ExecuteEngageTask()`/`SingleCombatTask()` throws `NotImplementedException`;
