@@ -91,59 +91,31 @@ namespace WoWHelper
         public override async Task SingleCombatTask()
         {
             Console.WriteLine("Kicking off core combat loop");
-            bool isFacingLongRangeCaster = false;
 
+            // TODO: Implement Wanding
             bool startedWanding = false;
 
             await Player.UpdateWorldStateAsync();
 
             await Player.EveryWorldStateUpdateTasks();
 
-            if (ShouldCastDemonArmor())
-            {
-                await WowInput.PressKeyWithShift(Input.SHIFT_DEMON_ARMOR);
-                DemonArmorPressTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                return;
-            }
-
-            if (ShouldCastImmolate())
-            {
-                await WowInput.PressKeyWithShift(Input.SHIFT_IMMOLATE);
-                ImmolateCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                return;
-            }
-
-            if (ShouldCastCorruption())
-            {
-                await WowInput.PressKey(Input.CORRUPTION);
-                CorruptionCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                return;
-            }
-
-            // First do our "Make sure we're not standing around doing nothing" checks
-            if (!WorldState.IsTargetLongRangeCaster && await Player.MeleeMakeSureWeAreAttackingEnemyTask())
-            {
-                return;
-            }
-
-            if (!WorldState.HasTakenDamageThisCombat || WorldState.AttackerCount == 1)
-            {
-                await WowInput.PressKey(Input.SHADOW_BOLT);
-                return;
-            }
-
-
+            /*
             if (!startedWanding)
             {
                 await Player.StartAttackTask();
             }
+            */
 
-            if ((WorldState.IsTargetLongRangeCaster && !isFacingLongRangeCaster) ||
-                (WorldState.TargetNeedsToBeInFront && WorldState.IsTargetLongRangeCaster))
+            // First do our "Make sure we're not standing around doing nothing" checks
+            /*
+            if (await Player.MeleeMakeSureWeAreAttackingEnemyTask())
             {
-                await Player.TurnToFaceTargetMarkerTask();
-                isFacingLongRangeCaster = true;
                 return;
+            }
+            */
+            if (await Player.SpellcasterMakeSureWeAreAttackingEnemyTask())
+            {
+                Console.WriteLine($"Player.SpellcasterMakeSureWeAreAttackingEnemyTask() returned true, which means we're in combat but something's wrong.  Look into this!  We modified this from the melee version so we may need to handle it differently.  Typically this means don't clear the target and just keep trying to face it until it gets back in range, unless we have 2 targets in which case clear the target.  Which it may already do?");
             }
 
             // Next, check if we need to pop any big cooldowns
@@ -161,6 +133,42 @@ namespace WoWHelper
             {
                 return;
             }
+
+            // TODO: Mana handling like we do rage?
+            // TODO: Move these casts into tasks so we don't forget to set cast times
+            // TODO: We can't read these debuffs any more.  Just go off of time left?  Maybe need some resist handling for such a DOT heavy class?
+            if (ShouldCastDemonArmor())
+            {
+                await Player.WaitForGlobalCooldownTask();
+                await WowInput.PressKeyWithShift(Input.SHIFT_DEMON_ARMOR);
+                DemonArmorPressTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+                return;
+            }else if (ShouldCastImmolate())
+            {
+                await Player.WaitForGlobalCooldownTask();
+                await WowInput.PressKeyWithShift(Input.SHIFT_IMMOLATE);
+                ImmolateCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+                return;
+            }else if (ShouldCastCorruption())
+            {
+                await Player.WaitForGlobalCooldownTask();
+                await WowInput.PressKey(Input.CORRUPTION);
+                CorruptionCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+                return;
+            }else
+            {
+                // SEND IT
+                await WowInput.PressKey(Input.SHADOW_BOLT);
+                return;
+            }
+
+            /*
+            if (!WorldState.HasTakenDamageThisCombat || WorldState.AttackerCount == 1)
+            {
+                await WowInput.PressKey(Input.SHADOW_BOLT);
+                return;
+            }
+            */
         }
 
         public override bool CanEngageTarget()
@@ -185,7 +193,8 @@ namespace WoWHelper
         {
             return WorldState.TargetHpPercent > DOT_TARGET_HP_THRESHOLD
                 //|| WorldState.AttackerCount > 1
-                || WorldState.PlayerHpPercent <= WowConstants.HEALING_POTION_HP_THRESHOLD;
+                //|| WorldState.PlayerHpPercent <= WowConstants.HEALING_POTION_HP_THRESHOLD // Why was this here?
+                ;
         }
 
         private bool ShouldCastImmolate()

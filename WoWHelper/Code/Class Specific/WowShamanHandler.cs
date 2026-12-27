@@ -51,23 +51,9 @@ namespace WoWHelper
             Console.WriteLine("Kicking off core combat loop");
             bool isFacingLongRangeCaster = false;
 
-            await Player.StartAttackTask();
-
             await Player.UpdateWorldStateAsync();
 
             await Player.EveryWorldStateUpdateTasks();
-
-            // Needs Battle Shout treatment
-            if (ClassState.ShouldCastRockbiterWeapon)
-            {
-                await WowInput.PressKeyWithShift(Input.SHIFT_ROCKBITER_WEAPON);
-                return;
-            }
-            else if (ShouldCastLightningShield())
-            {
-                await WowInput.PressKey(Input.LIGHTNING_SHIELD);
-                return;
-            }
 
             // First do our "Make sure we're not standing around doing nothing" checks
             if (!WorldState.IsTargetLongRangeCaster && await Player.MeleeMakeSureWeAreAttackingEnemyTask())
@@ -101,6 +87,18 @@ namespace WoWHelper
 
             if (await Player.UseHealingPotionTask())
             {
+                return;
+            }
+
+            // Needs Battle Shout treatment
+            if (ClassState.ShouldCastRockbiterWeapon)
+            {
+                await WowInput.PressKeyWithShift(Input.SHIFT_ROCKBITER_WEAPON);
+                return;
+            }
+            else if (ShouldCastLightningShield())
+            {
+                await WowInput.PressKey(Input.LIGHTNING_SHIELD);
                 return;
             }
 

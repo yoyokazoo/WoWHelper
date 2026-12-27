@@ -151,6 +151,59 @@ namespace WoWHelper
             return notAttackingEnemy;
         }
 
+        public async Task<bool> SpellcasterMakeSureWeAreAttackingEnemyTask()
+        {
+            bool attackerJustDied = PreviousWorldState.AttackerCount > WorldState.AttackerCount && WorldState.AttackerCount > 0;
+            //bool inCombatButNotAutoAttacking = WorldState.IsInCombat && !WorldState.IsAutoAttacking;
+            bool facingWrongWay = WorldState.FacingWrongWay;
+            bool targetNeedsToBeInFront = WorldState.TargetNeedsToBeInFront;
+            bool targetIsEvading = WorldState.TargetRecentlyEvaded;
+            bool invalidTarget = WorldState.InvalidTarget;
+            bool outOfRange = WorldState.OutOfRange;
+            bool notInLineOfSight = WorldState.NotInLineOfSight;
+            bool noPathAvailable = WorldState.NoPathAvailable;
+            bool targetUnreachable = WorldState.TargetUnreachable;
+            bool notAttackingEnemy = attackerJustDied ||  facingWrongWay || targetNeedsToBeInFront || targetIsEvading || invalidTarget || outOfRange || notInLineOfSight || noPathAvailable || targetUnreachable;
+
+            Console.WriteLine($"attackerJustDied {attackerJustDied}, facingWrongWay {facingWrongWay}, targetNeedsToBeInFront {targetNeedsToBeInFront}, invalidTarget {invalidTarget}, outOfRange {outOfRange}, notInLineOfSight {notInLineOfSight}, noPathAvailable {noPathAvailable}, targetIsEvading {targetIsEvading}");
+
+            if (facingWrongWay || targetNeedsToBeInFront || targetIsEvading)
+            {
+                // We don't show the pink square on mobs that other players tagged.
+                // We could get into a scenario where someone else tags but we grab threat
+                // before that registers, so just in case, scoot back
+                if (!await TurnToFaceTargetMarkerTask())
+                {
+                    await ScootBackwardsTask();
+                }
+            }
+
+            // we may have targeted something in the distance then got aggroed by something else, clear target so we pick them up
+            if (invalidTarget || outOfRange)
+            {
+                // attacker count now updates immediately, so only clear target if the mob isn't
+                // actually in combat with us OR it is and there are multiple attackers (worth
+                // re-prioritizing) -- don't spam clear if we don't have to
+                if (!WorldState.CurrentTargetInCombatWithUs || (WorldState.CurrentTargetInCombatWithUs && WorldState.AttackerCount > 1))
+                {
+                    Console.WriteLine($"tooFarAway || invalidTarget || outOfRange || notInLineOfSight, WorldState.CurrentTargetInCombatWithUs {WorldState.CurrentTargetInCombatWithUs}, WorldState.AttackerCount {WorldState.AttackerCount}");
+                    await ClearTargetTask();
+
+                    // if it's actually too far away, waiting a bit won't matter
+                    // if we have mistargeted something far away, give the attacker a bit of time to hit us before /startattack,
+                    // otherwise /startattack auto targets in front of us, sometimes not the right mob and we get stuck in a loop
+                    await Task.Delay(300);
+                }
+            }
+
+            if (targetUnreachable)
+            {
+                await ClearTargetTask();
+            }
+
+            return notAttackingEnemy;
+        }
+
         // Clear target and suppress targeting for a while if we detected that we can't engage our current target
         public async Task<bool> AbandonUnreachableEngageTarget()
         {
