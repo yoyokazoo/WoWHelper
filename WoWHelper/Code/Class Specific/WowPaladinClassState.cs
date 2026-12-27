@@ -6,6 +6,8 @@ namespace WoWHelper
     public class WowPaladinClassState : WowClassState
     {
         public bool ShouldCastDevotionAura { get; private set; }
+        public bool CanCastJudgement { get; private set; }
+        public bool HasBlessingOfMight { get; private set; }
 
         public override void UpdateFromBitmap(Bitmap bmp)
         {
@@ -14,6 +16,8 @@ namespace WoWHelper
             PixelRowBits one = WowPixelRows.ReadBits(bmp, PixelRow.ClassBoolOne);
 
             ShouldCastDevotionAura = one[1];
+            CanCastJudgement = one[2];
+            HasBlessingOfMight = one[3];
         }
     }
 }

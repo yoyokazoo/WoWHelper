@@ -135,6 +135,14 @@ namespace WoWHelper
                 await WowInput.PressKeyWithShift(Input.SHIFT_DEVOTION_AURA);
             }
 
+            // TODO: We might need to add /cancelaura to the macro so a friendly player
+            // who gives us a more powerful different blessing can't mess us up?
+            if (!ClassState.HasBlessingOfMight)
+            {
+                await Player.WaitForGlobalCooldownTask();
+                await WowInput.PressKey(Input.BLESSING_OF_MIGHT);
+            }
+
             return true;
         }
 
