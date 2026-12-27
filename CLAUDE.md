@@ -1294,7 +1294,11 @@ of truth — edits should be made here, not in the WoW install directory.
   (772), which isn't trainable until level 4 and so gave no cooldown info
   at all below that; Rend in turn replaced an original pick of Heroic
   Strike, confirmed wrong outright — Heroic Strike doesn't trigger the GCD
-  at all in Classic); Warlock: Shadow Bolt Rank 1 (still unconfirmed live).
+  at all in Classic); Warlock: Shadow Bolt Rank 1 (still unconfirmed live). Also unconfirmed:
+  Paladin (Holy Light Rank 1, 635), Rogue (Sinister Strike Rank 1, 1752) and
+  Hunter (Serpent Sting Rank 1, 1978, not known until about level 4, so the
+  GCD always reads ready before then), plus the Priest/Mage/Druid picks (see
+  "Class split" above).
   Before this, both functions separately probed the dedicated GCD spell ID
   (61304), confirmed via testing to never show a cooldown on Classic Era for
   any class (and on the Forever client it returns no cooldown info at all) — `SpellIsCooledDownIgnoringGCD()` was silently non-functional

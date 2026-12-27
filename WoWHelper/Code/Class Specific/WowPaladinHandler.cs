@@ -107,24 +107,19 @@ namespace WoWHelper
 
             var location = Player.FarmingLocationConfiguration;
 
-            if (ClassState.KnowsJudgement && ShouldCastSeal())
-            {
-                await CastSealTask();
-            }
-
             if (!ClassState.KnowsJudgement)
             {
                 await WowInput.PressKey(WowInput.START_ATTACK);
+                if (!await Player.WalkIntoMeleeRangeTask(giveUpCondition: () => !WorldState.IsTargetAttackable))
+                {
+                    return false;
+                }
             }
             else if(ClassState.CanCastJudgement)
             {
+                await CastSealTask();
                 await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKeyWithShift(Input.SHIFT_JUDGEMENT);
-            }
-
-            if (!await Player.WalkIntoMeleeRangeTask(giveUpCondition: () => !WorldState.IsTargetAttackable))
-            {
-                return false;
             }
 
             return CanEngageTarget();
@@ -138,10 +133,19 @@ namespace WoWHelper
                 return false;
             }
 
+            bool canEngage;
+            if (ClassState.KnowsJudgement)
+            {
+                canEngage = ClassState.CanCastJudgement;
+            }else
+            {
+                canEngage = WorldState.IsTargetAttackable;
+            }
+
             switch (location.EngageMethod)
             {
-                case EngagementMethod.Charge: return WorldState.IsTargetAttackable;
-                case EngagementMethod.Pull: return WorldState.IsTargetAttackable;
+                case EngagementMethod.Charge: return canEngage;
+                case EngagementMethod.Pull: return canEngage;
                 default:
                     throw new System.NotImplementedException(
                     $"{nameof(WowWarriorHandler)}.{nameof(CanEngageTarget)}: EngageMethod \"{location.EngageMethod}\" (from location " +

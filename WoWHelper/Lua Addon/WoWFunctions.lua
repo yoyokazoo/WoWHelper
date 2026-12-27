@@ -500,6 +500,14 @@ function GetGCDProbeSpell()
         return 585 -- Smite (Rank 1) -- UNTESTED
     elseif classFile == "DRUID" then
         return 5176 -- Wrath (Rank 1) -- UNTESTED
+    elseif classFile == "PALADIN" then
+        return 635 -- Holy Light (Rank 1) -- UNTESTED
+    elseif classFile == "ROGUE" then
+        return 1752 -- Sinister Strike (Rank 1) -- UNTESTED
+    elseif classFile == "HUNTER" then
+        -- Not known until about level 4, so the GCD always reads as ready before
+        -- that. Raptor Strike, known from level 1, has its own cooldown.
+        return 1978 -- Serpent Sting (Rank 1) -- UNTESTED
     end
 
     return GCD_SPELL_ID -- no real probe picked for this class yet -- confirmed NOT to work
