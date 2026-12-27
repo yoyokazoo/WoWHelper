@@ -117,7 +117,6 @@ namespace WoWHelper
             }
             else if(ClassState.CanCastJudgement)
             {
-                await CastSealTask();
                 await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKeyWithShift(Input.SHIFT_JUDGEMENT);
             }
@@ -160,20 +159,21 @@ namespace WoWHelper
             await Task.Delay(0);
         }
 
-        public override async Task<bool> PreBattleBuffingTask()
+        public override async Task<bool> MaintainBuffsForEngageTask()
         {
             if (ClassState.ShouldCastDevotionAura)
             {
-                await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKeyWithShift(Input.SHIFT_DEVOTION_AURA);
             }
-
-            // TODO: We might need to add /cancelaura to the macro so a friendly player
-            // who gives us a more powerful different blessing can't mess us up?
-            if (!ClassState.HasBlessingOfMight)
+            
+            if (ClassState.ShouldCastBlessingOfMight)
             {
-                await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKey(Input.BLESSING_OF_MIGHT);
+            }
+
+            if (ClassState.KnowsJudgement && ShouldCastSeal())
+            {
+                await CastSealTask();
             }
 
             return true;

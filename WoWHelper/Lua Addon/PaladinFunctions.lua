@@ -23,11 +23,13 @@ function CanCastJudgement()
         and SpellIsInRange(20271)
 end
 
--- Remembered buff read, so a blessing cast before a fight still counts as up
--- through combat (see ShouldCastDevotionAura above). One cast mid-combat isn't
--- seen until combat ends.
-function HasBlessingOfMight()
-    return HasBuffNamedOrRemembered("Blessing of Might")
+-- Same shape as ShouldCastDevotionAura above: known, enough mana, and not already
+-- up (one cast mid-combat isn't seen until combat ends). Usability is checked by
+-- name so the mana cost is that of the highest known rank, which the macro casts.
+-- Blessing of Might Rank 1, 19740
+function ShouldCastBlessingOfMight()
+    return Compat_IsSpellKnown(19740) and IsSpellUsable("Blessing of Might")
+        and not HasBuffNamedOrRemembered("Blessing of Might")
 end
 
 -- Trained at all, regardless of cooldown/mana/seal (see CanCastJudgement above
@@ -39,7 +41,7 @@ end
 PALADIN_CLASS_BOOL_ONE_FIELDS = {
     "ShouldCastDevotionAura",  -- 1 (R1)
     "CanCastJudgement",        -- 2 (R2)
-    "HasBlessingOfMight",      -- 3 (R3)
+    "ShouldCastBlessingOfMight", -- 3 (R3)
     "KnowsJudgement",          -- 4 (R4)
 }
 

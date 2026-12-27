@@ -59,11 +59,10 @@ namespace WoWHelper
             return true;
         }
 
-        public override async Task<bool> PreBattleBuffingTask()
+        public override async Task<bool> MaintainBuffsForEngageTask()
         {
             if (ShouldCastDemonArmor())
             {
-                await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKeyWithShift(Input.SHIFT_DEMON_ARMOR);
                 DemonArmorPressTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
             }

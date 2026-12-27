@@ -696,12 +696,12 @@ Nothing consumes it yet; Rogue also has macros (`ROGUE_MACROS`:
 pressed as `SHIFT_EMERGENCY` by its `EmergencyActionTask()`).
 Paladin lists `ShouldCastDevotionAura` as ClassBoolOne box 1 (known, usable
 and not already up, via `HasBuffNamedOrRemembered`; consumed by
-`WowPaladinHandler.PreBattleBuffingTask`), box 2 `CanCastJudgement` (known,
-off cooldown, in range and usable, which covers mana), box 3 `HasBlessingOfMight`
-(`HasBuffNamedOrRemembered`, so one cast mid-combat isn't seen until combat
-ends) and box 4 `KnowsJudgement` (trained at all), all decoded into
-`WowPaladinClassState`; nothing consumes box 4
-yet. Hunter has empty class rows and its
+`WowPaladinHandler.MaintainBuffsForEngageTask`), box 2 `CanCastJudgement` (known,
+off cooldown, in range and usable, which covers mana), box 3 `ShouldCastBlessingOfMight`
+(known, enough mana, not already up; also via `HasBuffNamedOrRemembered`, so one
+cast mid-combat isn't seen until combat ends; also consumed by
+`MaintainBuffsForEngageTask`) and box 4 `KnowsJudgement` (trained at all; picks how
+it engages), all decoded into `WowPaladinClassState`. Hunter has empty class rows and its
 `CanEngageTarget()` returns `false`. Every stub's
 `ExecuteEngageTask()`/`SingleCombatTask()` throws `NotImplementedException`;
 Rogue overrides `ResourceIsMana` to `false`. None of them has a talent build yet (their auto-equip stat weights are generic placeholders), only Rogue and Paladin (`PALADIN_MACROS`: "2 Seal" Seal of Righteousness/shift-Judgement, "3 Buff" Blessing of Might/shift-Devotion Aura) have macros, and only Rogue, Druid, Paladin, Hunter, Priest and Mage have a trainer
@@ -807,8 +807,12 @@ of truth — edits should be made here, not in the WoW install directory.
   yet, except `StartEngageTask`, which is class-agnostic (stop walking, face
   the target marker) and lives there directly; the two engage tasks own
   `EngageAttempts` (`StartEngageTask` resets it to 1, `ExecuteEngageTask`
-  increments it),
-  and `OnEnterFight()` (non-virtual, on the base) is called on entering
+  increments it). `MaintainBuffsForEngageTask` keeps pre-pull buffs up: it runs at
+  the start of every `WowFindEnemyTargetGoal` tick, skips the tick if the GCD is
+  running or we're casting, and otherwise has the handler cast at most one
+  missing buff, without blocking (it replaced the battle recovery goal's old
+  pre-battle buffing step).
+  `OnEnterFight()` (non-virtual, on the base) is called on entering
   `PlayerGoal.FIGHT` (`WowFightGoal.OnEnterTask`) to reset per-fight state. The emergency check lives on
   the base too: `EmergencyTask()` (called from each `SingleCombatTask()`)
   fires once per fight on `TOO_MANY_ATTACKERS_THRESHOLD`/`EMERGENCY_HP_THRESHOLD`,

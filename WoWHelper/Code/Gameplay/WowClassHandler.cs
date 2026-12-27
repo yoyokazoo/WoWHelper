@@ -102,8 +102,10 @@ namespace WoWHelper
             return true;
         }
 
-        // Pre battle actions we want to wait as long as possible to do so we don't waste duration AKA buffing
-        public virtual async Task<bool> PreBattleBuffingTask()
+        // Casts at most one missing pre-pull buff. Called every tick while looking for or
+        // engaging an enemy, possibly mid-walk, so don't block (e.g. on the GCD) in here:
+        // WowPlayer.MaintainBuffsForEngageTask only calls this when we're free to cast.
+        public virtual async Task<bool> MaintainBuffsForEngageTask()
         {
             await Task.Delay(0);
             return true;

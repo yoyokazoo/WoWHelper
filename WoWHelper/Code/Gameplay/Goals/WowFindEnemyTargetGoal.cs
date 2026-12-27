@@ -50,6 +50,7 @@ namespace WoWHelper
 
         public override async Task ExecuteTask()
         {
+            await Player.MaintainBuffsForEngageTask();
             UpdateStateFromTarget();
             Console.WriteLine($"{GetType().Name}, State = {State}, Walking? {Player.WalkingForward}");
 

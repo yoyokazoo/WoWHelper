@@ -7,7 +7,7 @@ namespace WoWHelper
     {
         public bool ShouldCastDevotionAura { get; private set; }
         public bool CanCastJudgement { get; private set; }
-        public bool HasBlessingOfMight { get; private set; }
+        public bool ShouldCastBlessingOfMight { get; private set; }
         public bool KnowsJudgement { get; private set; }
 
         public override void UpdateFromBitmap(Bitmap bmp)
@@ -18,7 +18,7 @@ namespace WoWHelper
 
             ShouldCastDevotionAura = one[1];
             CanCastJudgement = one[2];
-            HasBlessingOfMight = one[3];
+            ShouldCastBlessingOfMight = one[3];
             KnowsJudgement = one[4];
         }
     }

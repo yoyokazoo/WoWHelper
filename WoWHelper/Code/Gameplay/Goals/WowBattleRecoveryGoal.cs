@@ -6,8 +6,8 @@ using WoWHelper.Code;
 namespace WoWHelper
 {
     // PlayerGoal.RECOVER_FROM_BATTLE: after a fight, loot and skin (twice each -- the second
-    // pass clicks wherever the loot heatmap points), rest back up to battle-ready, then
-    // pre-buff. Picked while !BattleRecoveryIsFinished().
+    // pass clicks wherever the loot heatmap points), then rest back up to battle-ready.
+    // Picked while !BattleRecoveryIsFinished().
     public class WowBattleRecoveryGoal : WowGoal<WowBattleRecoveryGoal.BattleRecoveryState>
     {
         public enum BattleRecoveryState
@@ -20,7 +20,6 @@ namespace WoWHelper
             STARTING_RECOVERY,
             WAITING_FOR_RECOVERY,
             POST_BATTLE_DOUBLE_CHECK,
-            PRE_BATTLE_BUFFING,
             FULLY_RECOVERED
         }
 
@@ -84,10 +83,6 @@ namespace WoWHelper
                     break;
                 case BattleRecoveryState.POST_BATTLE_DOUBLE_CHECK:
                     await Player.PostBattleRecoveryTask();
-                    TransitionTo(BattleRecoveryState.PRE_BATTLE_BUFFING);
-                    break;
-                case BattleRecoveryState.PRE_BATTLE_BUFFING:
-                    await Player.PreBattleBuffingTask();
                     TransitionTo(BattleRecoveryState.FULLY_RECOVERED);
                     break;
                 case BattleRecoveryState.FULLY_RECOVERED:

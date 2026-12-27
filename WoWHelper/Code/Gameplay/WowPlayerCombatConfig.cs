@@ -25,11 +25,22 @@ namespace WoWHelper
         public Task<bool> PostBattleRecoveryTask() =>
             RequireClassHandler(nameof(PostBattleRecoveryTask)).PostBattleRecoveryTask();
 
-        public Task<bool> PreBattleBuffingTask() =>
-            RequireClassHandler(nameof(PreBattleBuffingTask)).PreBattleBuffingTask();
-
         public bool PlayerIsBattleReady() =>
             RequireClassHandler(nameof(PlayerIsBattleReady)).IsBattleReady();
+
+        // Called every tick of WowFindEnemyTargetGoal. Skips the tick rather than waiting when
+        // we can't cast: waiting would stall a walk in progress, and a buff we just pressed
+        // still reads as missing for a moment, so waiting out the GCD would cast it twice.
+        public async Task<bool> MaintainBuffsForEngageTask()
+        {
+            var handler = RequireClassHandler(nameof(MaintainBuffsForEngageTask));
+            if (!WorldState.GCDCooledDown || WorldState.IsCurrentlyCasting)
+            {
+                return false;
+            }
+
+            return await handler.MaintainBuffsForEngageTask();
+        }
 
         public async Task<bool> StartEngageTask()
         {

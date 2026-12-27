@@ -258,17 +258,14 @@ namespace WoWHelper
             return true;
         }
 
-        public override async Task<bool> PreBattleBuffingTask()
+        public override async Task<bool> MaintainBuffsForEngageTask()
         {
             if (ClassState.ShouldCastRockbiterWeapon)
             {
-                await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKeyWithShift(Input.SHIFT_ROCKBITER_WEAPON);
             }
-
-            if (ShouldCastLightningShield())
+            else if (ShouldCastLightningShield())
             {
-                await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKey(Input.LIGHTNING_SHIELD);
             }
 
