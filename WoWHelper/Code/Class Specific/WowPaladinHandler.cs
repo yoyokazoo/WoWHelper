@@ -66,15 +66,30 @@ namespace WoWHelper
             if (ShouldCastSeal())
             {
                 // TODO: How to cost these.  All bools that tell if we have enough mana?
-                await Player.WaitForGlobalCooldownTask();
-                await WowInput.PressKey(Input.SEAL);
-                SealPressTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+                await CastSealTask();
             }
+            else if (ShouldCastJudgement())
+            {
+                await Player.WaitForGlobalCooldownTask();
+                await WowInput.PressKeyWithShift(Input.SHIFT_JUDGEMENT);
+            }
+        }
+
+        private async Task CastSealTask()
+        {
+            await Player.WaitForGlobalCooldownTask();
+            await WowInput.PressKey(Input.SEAL);
+            SealPressTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
         }
 
         private bool ShouldCastSeal()
         {
             return !GeneralHelpers.CurrentTimeInsideDuration(SealPressTime, SEAL_DURATION_MILLIS);
+        }
+
+        private bool ShouldCastJudgement()
+        {
+            return ClassState.CanCastJudgement;
         }
 
         public override async Task<bool> PostBattleRecoveryTask()
@@ -91,6 +106,11 @@ namespace WoWHelper
             }
 
             var location = Player.FarmingLocationConfiguration;
+
+            if (ShouldCastSeal())
+            {
+                await CastSealTask();
+            }
 
             await WowInput.PressKey(WowInput.START_ATTACK);
             if (!await Player.WalkIntoMeleeRangeTask(giveUpCondition: () => !WorldState.IsTargetAttackable))
