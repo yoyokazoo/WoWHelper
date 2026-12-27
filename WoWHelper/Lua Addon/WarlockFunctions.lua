@@ -227,6 +227,14 @@ function ShouldCastCorruption()
     return IsSpellKnownByName("Corruption") and not TargetHasDebuffSpellName("Corruption")
 end
 
+-- Known, enough mana, and the target is in range. Usability is checked by name
+-- so the mana cost is that of the highest known rank, which the macro casts.
+-- Shadow Bolt Rank 1, 686
+function ShouldCastShadowbolt()
+    return IsSpellKnownByName("Shadow Bolt") and IsSpellUsable("Shadow Bolt")
+        and SpellIsInRange(686)
+end
+
 ------------------------------------------------------------
 -- Warlock's Class pixel rows -- see the field-list comment above
 -- MULTI_BOOL_ONE_FIELDS (WoWFunctions.lua) for how these lists work. Decoded
@@ -238,6 +246,7 @@ WARLOCK_CLASS_BOOL_ONE_FIELDS = {
     "ShouldSummonPet",         -- 3 (R3)
     "ShouldCastImmolate",      -- 4 (R4)
     "ShouldCastCorruption",    -- 5 (R5)
+    "ShouldCastShadowbolt",    -- 6 (R6)
 }
 
 WARLOCK_CLASS_BOOL_TWO_FIELDS = {}

@@ -142,24 +142,23 @@ namespace WoWHelper
                 await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKeyWithShift(Input.SHIFT_DEMON_ARMOR);
                 DemonArmorPressTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                return;
             }else if (ShouldCastImmolate())
             {
                 await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKeyWithShift(Input.SHIFT_IMMOLATE);
                 ImmolateCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                return;
             }else if (ShouldCastCorruption())
             {
                 await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKey(Input.CORRUPTION);
                 CorruptionCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                return;
+            }else if (ShouldCastShadowbolt())
+            {
+                await Player.WaitForGlobalCooldownTask();
+                await WowInput.PressKey(Input.SHADOW_BOLT);
             }else
             {
-                // SEND IT
-                await WowInput.PressKey(Input.SHADOW_BOLT);
-                return;
+                await Player.StartAttackTask();
             }
 
             /*
@@ -174,6 +173,11 @@ namespace WoWHelper
         public override bool CanEngageTarget()
         {
             return ClassState.CanSpellcastPullTarget;
+        }
+
+        private bool ShouldCastShadowbolt()
+        {
+            return ClassState.ShouldCastShadowbolt;
         }
 
         // Same as WowWarriorHandler.ShouldCastBattleShout: on Midnight-rules clients the

@@ -670,7 +670,9 @@ summoned at all yet -- and doesn't currently have a living pet out), and R4/R5
 (`ShouldCastImmolate`/`ShouldCastCorruption`, true when the player knows that
 spell and the target doesn't already have that DoT on it -- same
 name-matched-against-`TargetHasDebuffSpellName()` pattern Shaman's
-`ShouldCastFlameShock`/`TargetHasFlameShock` use); the rest of
+`ShouldCastFlameShock`/`TargetHasFlameShock` use), and R6
+(`ShouldCastShadowbolt`: Shadow Bolt is known, usable (covers mana) and the
+target is in range; nothing on the C# side consumes it yet); the rest of
 `ClassBoolOne` and all of `ClassBoolTwo` are still free. The rest of the dispatch wiring (enum
 value, `WowClassHandler.Create`, `WowWarlockHandler`) is also in place.
 

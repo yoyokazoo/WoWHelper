@@ -9,6 +9,7 @@ namespace WoWHelper
         public bool ShouldSummonPet { get; private set; }
         public bool ShouldCastImmolate { get; private set; }
         public bool ShouldCastCorruption { get; private set; }
+        public bool ShouldCastShadowbolt { get; private set; }
 
         public override void UpdateFromBitmap(Bitmap bmp)
         {
@@ -21,6 +22,7 @@ namespace WoWHelper
             ShouldSummonPet = bits[3];
             ShouldCastImmolate = bits[4];
             ShouldCastCorruption = bits[5];
+            ShouldCastShadowbolt = bits[6];
         }
     }
 }
