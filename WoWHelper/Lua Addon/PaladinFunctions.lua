@@ -20,7 +20,7 @@ end
 -- Judgement, 20271
 function CanCastJudgement()
     return Compat_IsSpellKnown(20271) and SpellIsCooledDown(20271) and IsSpellUsable(20271)
-        and SpellIsInRange(20271)
+        and SpellIsInRange("Judgement")
 end
 
 -- Same shape as ShouldCastDevotionAura above: known, enough mana, and not already

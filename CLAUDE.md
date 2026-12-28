@@ -613,7 +613,7 @@ visit, vendor sell, or `/yyconfig` item-selector change). Put the next flag
 of this kind behind the same helper.
 
 `ClassBoolTwo`'s box 1 is Shaman's
-`IsInEarthShockRange` (a pure range check via `SpellIsInRange(8042)`,
+`IsInEarthShockRange` (a pure range check via `SpellIsInRange("Earth Shock")`,
 independent of `CanCastEarthShock`'s cooldown/usability check), box 2 is
 Shaman's `HasClearcasting` (Elemental Focus's proc buff, name-matched via
 `HasBuffNamed("Clearcasting")`), and box 3 is Shaman's `CanCastFrostShock`
@@ -667,10 +667,10 @@ ever up at a time, so `ShouldCastDemonArmor()` in `WarlockFunctions.lua`
 checks for either), R3 (`ShouldSummonPet`, true once the player knows at
 least Summon Imp -- the level-1 pet spell, gating whether a pet can be
 summoned at all yet -- and doesn't currently have a living pet out), and R4/R5
-(`ShouldCastImmolate`/`ShouldCastCorruption`, true when the player knows that
-spell and the target doesn't already have that DoT on it -- same
-name-matched-against-`TargetHasDebuffSpellName()` pattern Shaman's
-`ShouldCastFlameShock`/`TargetHasFlameShock` use), and R6
+(`ShouldCastImmolate`/`ShouldCastCorruption`: the spell is known, usable
+(covers mana) and the target is in range, with no debuff check, since target debuffs can't be read in
+combat on Midnight-rules clients -- recast timing is `WowWarlockHandler`'s
+job), and R6
 (`ShouldCastShadowbolt`: Shadow Bolt is known, usable (covers mana) and the
 target is in range; nothing on the C# side consumes it yet); the rest of
 `ClassBoolOne` and all of `ClassBoolTwo` are still free. The rest of the dispatch wiring (enum
@@ -1341,10 +1341,8 @@ of truth — edits should be made here, not in the WoW install directory.
   pet can be summoned at all yet, plus `UnitExists("pet")`/
   `UnitIsDeadOrGhost("pet")` to catch both "no pet out" and "pet died"), and
   `ShouldCastImmolate()`/`ShouldCastCorruption()` (each
-  `IsSpellKnownByName()` plus `TargetHasDebuffSpellName()` — both
-  `WoWFunctions.lua` — to check the player knows the spell and the target
-  doesn't already have that DoT, same pattern
-  `ShouldCastFlameShock()`/`TargetHasFlameShock()` use for Shaman);
+  `IsSpellKnownByName()` plus `IsSpellUsable()` plus `SpellIsInRange()` — all
+  `WoWFunctions.lua` — with no debuff check);
   `WARLOCK_CLASS_BOOL_TWO_FIELDS` is still empty.
 - **`UIFunctions.lua`** — builds the addon's on-screen frames:
   - `InitializePixelRow()` — **the one the C# bot actually reads**: the pixel

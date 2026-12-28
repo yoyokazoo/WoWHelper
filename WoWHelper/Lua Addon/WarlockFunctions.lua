@@ -209,30 +209,27 @@ function ShouldSummonPet()
     return not UnitExists("pet") or UnitIsDeadOrGhost("pet")
 end
 
--- True if the player knows Immolate and the target doesn't already have the
--- Immolate DoT on it. Name-matched via IsSpellKnownByName()/
--- TargetHasDebuffSpellName() (both WoWFunctions.lua) rather than a hardcoded
--- spell ID/rank, same reasoning as ShouldCastDemonArmor() above -- avoids
--- needing to rank-track Immolate's spell ID as it gets relearned at higher
--- ranks. Same pattern ShamanFunctions.lua's ShouldCastFlameShock()/
--- TargetHasFlameShock() use for Flame Shock.
+-- Known, enough mana, and the target is in range. Usability is checked by name
+-- so the mana cost is that of the highest known rank, which the macro casts.
+-- Doesn't check whether the DoT is already on the target: debuffs can't be read
+-- in combat on Midnight-rules clients, so recast timing is WowWarlockHandler's job.
 function ShouldCastImmolate()
-    return IsSpellKnownByName("Immolate") and not TargetHasDebuffSpellName("Immolate")
+    return IsSpellKnownByName("Immolate") and IsSpellUsable("Immolate")
+        and SpellIsInRange("Immolate")
 end
 
--- True if the player knows Corruption and the target doesn't already have the
--- Corruption DoT on it. Same name-matched pattern as ShouldCastImmolate()
--- above.
+-- Known, enough mana, and in range, same as ShouldCastImmolate() above
+-- (including leaving recast timing to WowWarlockHandler).
 function ShouldCastCorruption()
-    return IsSpellKnownByName("Corruption") and not TargetHasDebuffSpellName("Corruption")
+    return IsSpellKnownByName("Corruption") and IsSpellUsable("Corruption")
+        and SpellIsInRange("Corruption")
 end
 
 -- Known, enough mana, and the target is in range. Usability is checked by name
 -- so the mana cost is that of the highest known rank, which the macro casts.
--- Shadow Bolt Rank 1, 686
 function ShouldCastShadowbolt()
     return IsSpellKnownByName("Shadow Bolt") and IsSpellUsable("Shadow Bolt")
-        and SpellIsInRange(686)
+        and SpellIsInRange("Shadow Bolt")
 end
 
 ------------------------------------------------------------

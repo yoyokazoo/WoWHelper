@@ -599,23 +599,10 @@ function SpellIsInRangeAndCooledDown(spellId)
     return false
 end
 
-function SpellIsInRange(spellId)
-    local unit = "target"
-
-    -- Resolve spell name from its ID
-    local spellName = Compat_GetSpellInfo(spellId)
-    if not spellName then
-        -- Should never happen unless spell is unknown (e.g., very low level)
-        return false
-    end
-
-    -- 1) Range check
-    local inRange = Compat_IsSpellInRange(spellName, unit)
-    if inRange ~= 1 then
-        return false
-    end
-
-    return true
+-- Whether the target is in range of a spell, by exact spell name (not ID). A name
+-- covers whichever rank the player knows; false if they don't know the spell.
+function SpellIsInRange(spellName)
+    return Compat_IsSpellInRange(spellName, "target") == 1
 end
 
 -- Shared between the caster classes (branches internally below), so it
@@ -628,24 +615,24 @@ function CanSpellcastPullTarget()
 
     local _, classFile = UnitClass("player")
 
-    local spellId
+    local spellName
 
     if classFile == "SHAMAN" then
-        spellId = 403 -- Lightning Bolt (Rank 1)
+        spellName = "Lightning Bolt"
     elseif classFile == "WARLOCK" then
-        spellId = 686 -- Shadow Bolt (Rank 1), known from level 1 -- TODO: verify in-game
+        spellName = "Shadow Bolt"
     elseif classFile == "MAGE" then
-        spellId = 133 -- Fireball (Rank 1) -- UNTESTED
+        spellName = "Fireball" -- UNTESTED
     elseif classFile == "PRIEST" then
-        spellId = 585 -- Smite (Rank 1) -- UNTESTED
+        spellName = "Smite" -- UNTESTED
     elseif classFile == "DRUID" then
-        spellId = 5176 -- Wrath (Rank 1) -- UNTESTED
+        spellName = "Wrath" -- UNTESTED
     else
         return false
     end
 
     -- Goes on cooldown as soon as casting starts, so range check is sufficient
-    return SpellIsInRange(spellId)
+    return SpellIsInRange(spellName)
 end
 
 -- Midnight-rules clients (WoW Forever) can return "secret" values from

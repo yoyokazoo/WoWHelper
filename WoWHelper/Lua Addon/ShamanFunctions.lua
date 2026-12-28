@@ -227,7 +227,7 @@ end
 -- Classic, so this also covers Frost Shock below -- no separate
 -- IsInFrostShockRange needed.
 function IsInEarthShockRange()
-    return SpellIsInRange(8042)
+    return SpellIsInRange("Earth Shock")
 end
 
 -- Frost Shock Rank 1, 8056. Same damage as Earth Shock but doesn't interrupt
