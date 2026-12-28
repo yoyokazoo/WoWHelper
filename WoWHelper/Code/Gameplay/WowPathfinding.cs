@@ -30,6 +30,9 @@ namespace WoWHelper.Code
 
         public const float STRAFE_LATERAL_DISTANCE_TOLERANCE = 0.04f;
 
+        // Only used to report routes that almost intersect. Actual routing always needs an exact shared waypoint.
+        public const float NEAR_MISS_INTERSECTION_TOLERANCE = 0.06f;
+
         // Found experimentally, https://docs.google.com/spreadsheets/d/1rKDjzZpp7rHOLpsKg3mYy_qlmD5BkHvBZwc6nGFjMVw/edit?gid=0#gid=0
         public const float PLAYER_MOVE_SPEED = 0.1325f;
         // Found experimentally
@@ -417,7 +420,7 @@ namespace WoWHelper.Code
 
             for (int i = 0; i < routes.Count - 1; i++)
             {
-                if (!TryGetInstersectingWaypoint(routes[i], routes[i + 1], out endingWaypoint))
+                if (!TryGetIntersectingWaypoints(routes[i], routes[i + 1], 0f, out endingWaypoint, out _))
                 {
                     wowPlayer.SetLogoutVariablesAndSlack($"Routes expected to have an intersection but don't ({routes[i]}) and ({routes[i + 1]})");
                     return waypoints;
@@ -439,7 +442,7 @@ namespace WoWHelper.Code
         }
 
         // Breadth-first search over the safe routes in the player's current zone, where two
-        // routes are connected if they share a waypoint (TryGetInstersectingWaypoint). Returns
+        // routes are connected if they share a waypoint (TryGetIntersectingWaypoints). Returns
         // the chain with the fewest route hops, starting with the route closest to the player
         // and ending with the first route isDestination accepts, e.g.
         // LEVEL_1_DUROTAR_BOARS_AND_SCORPS -> BOARS_AND_SCORPS_TO_MERCHANT -> VALLEY_OF_TRIALS_MERCHANT.
@@ -479,8 +482,43 @@ namespace WoWHelper.Code
                 message += $" -- level {playerLevel} too low, path exists ignoring level: {tooHigh}";
             }
 
+            List<string> nearMisses = GetNearMissIntersections(eligibleRoutes, reachableRoutes);
+            if (nearMisses.Count > 0)
+            {
+                message += $"{Environment.NewLine}Routes that almost intersect (within {NEAR_MISS_INTERSECTION_TOLERANCE}):{Environment.NewLine}  {String.Join(Environment.NewLine + "  ", nearMisses)}";
+            }
+
             wowPlayer.SetLogoutVariablesAndSlack(message);
             return new List<WowRoute>();
+        }
+
+        // Describes each pair of routes that don't share a waypoint but come within
+        // NEAR_MISS_INTERSECTION_TOLERANCE of doing so. Pairs where both routes are already
+        // reachable are skipped, since joining them wouldn't help reach anything new.
+        private static List<string> GetNearMissIntersections(List<WowRoute> eligibleRoutes, IEnumerable<WowRoute> reachableRoutes)
+        {
+            List<string> nearMisses = new List<string>();
+            List<WowRoute> routes = eligibleRoutes.Distinct().ToList();
+            HashSet<WowRoute> reachable = new HashSet<WowRoute>(reachableRoutes);
+
+            for (int i = 0; i < routes.Count; i++)
+            {
+                for (int j = i + 1; j < routes.Count; j++)
+                {
+                    if (reachable.Contains(routes[i]) && reachable.Contains(routes[j]))
+                    {
+                        continue;
+                    }
+
+                    if (!TryGetIntersectingWaypoints(routes[i], routes[j], 0f, out _, out _) &&
+                        TryGetIntersectingWaypoints(routes[i], routes[j], NEAR_MISS_INTERSECTION_TOLERANCE, out Vector2 first, out Vector2 second))
+                    {
+                        nearMisses.Add($"{first} from {routes[i]} and {second} from {routes[j]}, {Vector2.Distance(first, second):0.###} apart");
+                    }
+                }
+            }
+
+            return nearMisses;
         }
 
         // Returns null if no chain reaches a route isDestination accepts.
@@ -509,7 +547,7 @@ namespace WoWHelper.Code
 
                 foreach (WowRoute nextRoute in eligibleRoutes)
                 {
-                    if (!previousRoute.ContainsKey(nextRoute) && TryGetInstersectingWaypoint(currentRoute, nextRoute, out _))
+                    if (!previousRoute.ContainsKey(nextRoute) && TryGetIntersectingWaypoints(currentRoute, nextRoute, 0f, out _, out _))
                     {
                         previousRoute[nextRoute] = currentRoute;
                         routesToVisit.Enqueue(nextRoute);
@@ -562,22 +600,45 @@ namespace WoWHelper.Code
                 .ToList();
         }
 
-        private static bool TryGetInstersectingWaypoint(WowRoute firstRoute, WowRoute secondRoute, out Vector2 intersectingWaypoint)
+        // With a distanceTolerance of 0, the routes must share an identical waypoint. Otherwise finds
+        // their closest pair of waypoints, and succeeds if they're less than distanceTolerance apart.
+        private static bool TryGetIntersectingWaypoints(WowRoute firstRoute, WowRoute secondRoute, float distanceTolerance, out Vector2 firstWaypoint, out Vector2 secondWaypoint)
         {
-            var intersection = firstRoute.Waypoints.Intersect(secondRoute.Waypoints);
-            if (intersection.Any())
+            firstWaypoint = Vector2.Zero;
+            secondWaypoint = Vector2.Zero;
+
+            if (distanceTolerance == 0f)
             {
-                intersectingWaypoint = intersection.First();
+                var intersection = firstRoute.Waypoints.Intersect(secondRoute.Waypoints);
+                if (!intersection.Any())
+                {
+                    return false;
+                }
+
+                firstWaypoint = intersection.First();
+                secondWaypoint = firstWaypoint;
                 return true;
             }
 
-            intersectingWaypoint = Vector2.Zero;
-            return false;
+            if (firstRoute.Waypoints.Count == 0 || secondRoute.Waypoints.Count == 0)
+            {
+                return false;
+            }
+
+            var closest = GetClosestWaypointsBetweenRoutes(firstRoute, secondRoute);
+            if (closest.distance >= distanceTolerance)
+            {
+                return false;
+            }
+
+            firstWaypoint = closest.firstWaypoint;
+            secondWaypoint = closest.secondWaypoint;
+            return true;
         }
 
         // Brute-force O(n*m) search for the pair of waypoints (one from each route) nearest each
         // other. Waypoint-to-waypoint only -- doesn't consider points along the segments between
-        // waypoints. Distance is 0 when the routes share a waypoint (see TryGetInstersectingWaypoint).
+        // waypoints. Distance is 0 when the routes share a waypoint (see TryGetIntersectingWaypoints).
         //
         // If startingPoint is given, the pair is instead each route's own waypoint closest to
         // startingPoint (picked independently per route), and distance is still the distance
