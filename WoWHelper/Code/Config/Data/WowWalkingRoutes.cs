@@ -737,6 +737,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.ElwynnForest,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -757,6 +758,7 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.ElwynnForest,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
@@ -801,10 +803,11 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.ElwynnForest,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
-                new Vector2(42.45f, 65.54f),
+                new Vector2(42.44f, 65.58f),
                 new Vector2(42.81f, 65.63f),
                 new Vector2(43.20f, 65.69f),
                 new Vector2(43.18f, 66.07f),
@@ -824,10 +827,11 @@ namespace WoWHelper.Code.WorldState
             Zone = WowZone.ElwynnForest,
             Faction = WowFaction.ALLIANCE,
             TraversalMethod = WowRoute.WaypointTraversalMethod.LINEAR,
+            WalkingMethod = WowRoute.WaypointWalkingMethod.PRECISE,
 
             Waypoints = new List<Vector2>
             {
-                new Vector2(42.45f, 65.54f),
+                new Vector2(42.44f, 65.58f),
                 new Vector2(42.77f, 65.61f),
                 new Vector2(43.20f, 65.69f),
                 new Vector2(43.17f, 66.09f),

@@ -285,7 +285,7 @@ namespace WoWHelper.Code.WorldState
 
         public static readonly WowNPCConfiguration ELWYNN_FOREST_WARLOCK_TRAINER = new WowNPCConfiguration
         {
-            Class = Gameplay.WowCombatConfiguration.Priest,
+            Class = Gameplay.WowCombatConfiguration.Warlock,
             Route = new WowRoute
             {
                 Name = "ELWYNN_FOREST_WARLOCK_TRAINER",
