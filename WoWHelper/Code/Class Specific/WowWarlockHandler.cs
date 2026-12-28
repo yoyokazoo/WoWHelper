@@ -83,6 +83,10 @@ namespace WoWHelper
             if (!WorldState.IsCurrentlyCasting && !WorldState.IsInCombat)
             {
                 await Player.TurnToFaceTargetMarkerTask();
+
+                Console.WriteLine("About to cast shadowbolt in ExecuteEngageTask");
+                await CastShadowbolt();
+
                 await WowInput.PressKey(Input.SHADOW_BOLT);
                 await Task.Delay(500); // IsCurrentlyCasting can take a little bit to update, give it a buffer
                 await Player.UpdateWorldStateAsync();
@@ -103,6 +107,15 @@ namespace WoWHelper
             await Player.EveryWorldStateUpdateTasks();
 
             // Log spellcasts/resists
+            if (WorldState.SpellRecentlyCast)
+            {
+                Console.WriteLine($"asdf Just finished casting spell!  Check which spell was cast most recently.");
+            }
+
+            if (WorldState.SpellRecentlyResisted)
+            {
+                Console.WriteLine($"asdf Spell was just resisted!  Check which spell was cast most recently.");
+            }
 
             /*
             if (!startedWanding)
