@@ -799,8 +799,9 @@ frame:SetScript("OnEvent", function(self, event, ...)
         -- option (FindTrainerGossipOption,
         -- WoWFunctions.lua) so the trainer window opens on its own. Hold
         -- Shift while right-clicking the NPC to skip this and get the menu
-        -- as normal (e.g. to unlearn talents).
-        if not IsShiftKeyDown() then
+        -- as normal (e.g. to unlearn talents). Also skipped while auto-train
+        -- is off in /yyconfig, so the trainer's quests stay reachable.
+        if IsAutoTrainSkillsEnabled() and not IsShiftKeyDown() then
             local option, index = FindTrainerGossipOption()
             if option then
                 -- Deferred a frame like ConfirmLootSlot/EquipPendingItem above.

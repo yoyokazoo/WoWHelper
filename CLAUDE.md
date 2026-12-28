@@ -1535,7 +1535,9 @@ gear, which `/yyequip` warns about);
   the handler selects it a
   frame later via `C_GossipInfo.SelectOption(gossipOptionID)` (falling back
   to `SelectOptionByIndex`). Holding Shift when the gossip opens skips it
-  (e.g. to unlearn talents). Confirmed working live. Lua-only.
+  (e.g. to unlearn talents), and so does turning off the `/yyconfig`
+  "Auto-train skills" checkbox (so the trainer's quests stay reachable).
+  Confirmed working live. Lua-only.
 
   Then auto-trains: on `TRAINER_SHOW`, if the `/yyconfig` "Auto-train
   skills" checkbox (`YoyokazooUIDB.autoTrainSkills`,
