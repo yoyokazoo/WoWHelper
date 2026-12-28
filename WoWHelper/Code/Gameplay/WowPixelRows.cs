@@ -27,6 +27,7 @@ namespace WoWHelper
         ClassBoolTwo = 10,
         MultiIntOne = 11,
         MultiIntTwo = 12,
+        MultiBoolThree = 13,
     }
 
     // Layout constants and readers for the pixel rows. Every constant here MUST match its
@@ -55,7 +56,7 @@ namespace WoWHelper
 
         // The bottom-right-most pixel any reader here touches, for sizing the screen capture.
         public static Point FarthestReadPixel =>
-            new Point(Math.Max(AddonLoadedPosition.X, BoxCenterX(BitsPerRow - 1)), RowCenterY(PixelRow.MultiIntTwo));
+            new Point(Math.Max(AddonLoadedPosition.X, BoxCenterX(BitsPerRow - 1)), RowCenterY(PixelRow.MultiBoolThree));
 
         public static bool ReadAddonLoaded(Bitmap bmp)
         {

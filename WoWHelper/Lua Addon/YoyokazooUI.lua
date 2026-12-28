@@ -72,6 +72,26 @@ local FIRE_SCHOOL_MASK = 4
 local STANDING_IN_FIRE_WINDOW_SECONDS = 1.0
 local lastOutOfCombatFireDamageTime = nil
 
+-- HasRecentSpellResist(): one of our spells was fully resisted within the last
+-- SPELL_RESIST_WINDOW_SECONDS. Where the combat log is allowed, it's a
+-- SPELL_MISSED "RESIST" from the player. Midnight-rules clients forbid the
+-- combat log, so there it's a UNIT_COMBAT "RESIST" on the current target (see
+-- spellResistFrame below). UNIT_COMBAT doesn't say who cast the spell, so a
+-- resist of our pet's or another player's spell on our target counts too.
+local SPELL_RESIST_WINDOW_SECONDS = 0.5
+local lastSpellResistTime = nil
+-- Set true to print every UNIT_COMBAT on the target (Midnight-rules clients) or
+-- every spell miss of ours (combat log), for checking what a resist sends.
+local SPELL_RESIST_DEBUG = false
+
+-- HasRecentSpellCast(): one of the player's own casts succeeded within the last
+-- SPELL_CAST_WINDOW_SECONDS (UNIT_SPELLCAST_SUCCEEDED). Fires when a cast bar
+-- completes, for instants, and when a channel starts -- not for interrupted or
+-- failed casts. For a projectile spell that's when it leaves our hands, so a
+-- resist comes later, when it lands.
+local SPELL_CAST_WINDOW_SECONDS = 0.5
+local lastSpellCastTime = nil
+
 -- PLAYER_ENTERING_WORLD fires on every loading screen, not just the initial login --
 -- zoning, taxis, death+release, and hearthing all re-fire it. InitializeIndicators()/
 -- InitializePixelRow() build a fresh set of frames/textures every time they're called
@@ -393,6 +413,39 @@ frame:RegisterEvent("PLAYER_REGEN_DISABLED")
 -- rest of this file's load. Player-only, so other units' events never arrive.
 if not pcall(frame.RegisterUnitEvent, frame, "UNIT_COMBAT", "player") then
     print("YoyokazooUI: UNIT_COMBAT not available -- HasTakenDamageThisCombat will always read false.")
+end
+-- Player-only, so the pet's casts don't count. Only the event's timing is used,
+-- never its args, so secret values don't matter.
+if not pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_SUCCEEDED", "player") then
+    print("YoyokazooUI: UNIT_SPELLCAST_SUCCEEDED not available -- HasRecentSpellCast will always read false.")
+end
+-- Spell resists without the combat log -- see SPELL_RESIST_WINDOW_SECONDS above.
+-- Its own frame, because a second RegisterUnitEvent for the same event on
+-- `frame` would replace its "player" registration. Everything's pcall'd: the
+-- args may be secret values, and comparing a secret throws.
+if not COMBAT_LOG_AVAILABLE then
+    local spellResistFrame = CreateFrame("Frame")
+    if not pcall(spellResistFrame.RegisterUnitEvent, spellResistFrame, "UNIT_COMBAT", "target") then
+        print("YoyokazooUI: UNIT_COMBAT not available -- HasRecentSpellResist will always read false.")
+    end
+    spellResistFrame:SetScript("OnEvent", function(_, _, unitTarget, action, flagText, amount, schoolMask)
+        local ok, err = pcall(function()
+            if SPELL_RESIST_DEBUG then
+                local function describe(v)
+                    if issecretvalue and issecretvalue(v) then return "<secret>" end
+                    return tostring(v)
+                end
+                print(string.format("YoyokazooUI target UNIT_COMBAT: t=%.2f unit=%s action=%s flag=%s amount=%s school=%s",
+                    GetTime(), describe(unitTarget), describe(action), describe(flagText), describe(amount), describe(schoolMask)))
+            end
+            if action == "RESIST" then
+                lastSpellResistTime = GetTime()
+            end
+        end)
+        if not ok and SPELL_RESIST_DEBUG then
+            print("YoyokazooUI: target UNIT_COMBAT handler error: " .. tostring(err))
+        end
+    end)
 end
 frame:RegisterEvent("MERCHANT_SHOW")
 frame:RegisterEvent("MERCHANT_CLOSED")
@@ -894,6 +947,10 @@ frame:SetScript("OnEvent", function(self, event, ...)
         combatStartTime = GetTime()
     end
 
+    if event == "UNIT_SPELLCAST_SUCCEEDED" then
+        lastSpellCastTime = GetTime()
+    end
+
     -- Player took a hit -- see DAMAGE_BEFORE_COMBAT_GRACE_SECONDS above.
     -- pcall'd because on Midnight-rules clients the args may be secret values,
     -- and comparing a secret throws.
@@ -946,6 +1003,15 @@ frame:SetScript("OnEvent", function(self, event, ...)
 
         if missType == "EVADE" and sourceGUID == UnitGUID("player") then
             lastEvadeTime = GetTime()
+        end
+
+        if subevent == "SPELL_MISSED" and sourceGUID == UnitGUID("player") then
+            if SPELL_RESIST_DEBUG then
+                print(string.format("YoyokazooUI spell miss: t=%.2f missType=%s", GetTime(), tostring(missType)))
+            end
+            if missType == "RESIST" then
+                lastSpellResistTime = GetTime()
+            end
         end
 
         -- Any damage or (non-EVADE) miss to or from the player/pet means the
@@ -1190,6 +1256,20 @@ end
 function IsStandingInFire()
     return lastOutOfCombatFireDamageTime ~= nil
         and GetTime() - lastOutOfCombatFireDamageTime <= STANDING_IN_FIRE_WINDOW_SECONDS
+end
+
+-- True for SPELL_RESIST_WINDOW_SECONDS after a spell was resisted (see that
+-- constant above). Another resist inside the window restarts it.
+function HasRecentSpellResist()
+    return lastSpellResistTime ~= nil
+        and GetTime() - lastSpellResistTime <= SPELL_RESIST_WINDOW_SECONDS
+end
+
+-- True for SPELL_CAST_WINDOW_SECONDS after one of our casts succeeds (see that
+-- constant above).
+function HasRecentSpellCast()
+    return lastSpellCastTime ~= nil
+        and GetTime() - lastSpellCastTime <= SPELL_CAST_WINDOW_SECONDS
 end
 
 -- /yydebug toggles the debug frame (InitializeIndicators()'s YoyokazooUIFrame,

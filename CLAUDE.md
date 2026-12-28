@@ -80,6 +80,7 @@ order. Row N covers physical y = 3N to 3N+2 (read at y = 3N+1):
 | 10 | `ClassBoolTwo` — `<CLASS>_CLASS_BOOL_TWO_FIELDS` (class-specific — only Shaman's boxes 1-3 used so far) | bool fields | a `WowClassState` subtype (Shaman: `IsInEarthShockRange`/`HasClearcasting`/`CanCastFrostShock`) |
 | 11 | `MultiIntOne` — attacker count, player level, zone ID | bytes | `AttackerCount`/`PlayerLevel`/`CurrentZone` |
 | 12 | `MultiIntTwo` — player class ID (bytes 2-3 unused, sent as 0) | bytes | `PlayerClass` |
+| 13 | `MultiBoolThree` — `MULTI_BOOL_THREE_FIELDS` (class-agnostic — only boxes 1-2 used so far) | bool fields | `SpellRecentlyResisted`/`SpellRecentlyCast` |
 
 **Bars** (rows 0-2) are `PIXEL_BAR_WIDTH` (100) physical-pixel `StatusBar`s
 at x = 0, empty color `(0, 0, 0)`, filled left to right — filled pixel count
@@ -91,7 +92,7 @@ them itself (the bar value sources pass them through untouched).
 first unfilled pixel (at most 7 reads per bar), "filled" meaning the bar's
 fill channel is >= 128 (so a half-covered edge pixel rounds to nearest).
 
-**Bit rows** (rows 4-12) are 24 boxes, green `(0, 255, 0)` = 1 and red
+**Bit rows** (rows 4-13) are 24 boxes, green `(0, 255, 0)` = 1 and red
 `(255, 0, 0)` = 0, together one unsigned integer with **box 1 (leftmost) as
 bit 0**. C# reads a box as 1 when its green channel beats its red
 (`WowPixelRows.ReadBits()` → `PixelRowBits`). Three encodings, Lua helpers in
@@ -301,8 +302,8 @@ B3 is `WowWorldState.AutoRepairIsOn` (`IsAutoRepairEnabled()`) and B4 is
 `AutoTrainIsOn` (`IsAutoTrainSkillsEnabled()`); together with `MultiBoolTwo`'s
 R4, `AutoSellIsOn` (`IsAutoSellEnabled()`, true for any auto-sell mode but
 `"off"`), they report the `/yyconfig` settings of the same names. Nothing on
-the C# side consumes them yet. Both generic bool rows are now full, so the
-next class-agnostic bool needs a new row. B2-B4 were per-class "is the player X" bits
+the C# side consumes them yet. Both of these generic bool rows are full, so the
+next class-agnostic bool goes in `MultiBoolThree`. B2-B4 were per-class "is the player X" bits
 (Warrior/Mage/Shaman, plus Warlock in `MultiBoolTwo`'s R4), retired when
 support expanded to all 9 classes and one bit per class no longer fit.
 
@@ -560,6 +561,23 @@ just *before* `PLAYER_REGEN_DISABLED`. A hit counts if it landed no more than
 marking secret ones. Whether `action` is readable on the Forever client isn't
 confirmed live yet. Nothing on the C# side consumes it yet. With box 24 used,
 `MultiBoolTwo` is full.
+
+**`MultiBoolThree`** (row 13): box 1 is `WowWorldState.SpellRecentlyResisted`
+(`HasRecentSpellResist()`, `YoyokazooUI.lua`): true for
+`SPELL_RESIST_WINDOW_SECONDS` (0.5s) after a full spell resist. Where the combat
+log is available it's the player's own `SPELL_MISSED` with missType `RESIST`.
+On Midnight-rules clients it's a `UNIT_COMBAT` `"RESIST"` on `"target"`, on its
+own frame (a second `RegisterUnitEvent` for the same event would replace the
+main frame's `"player"` one). `UNIT_COMBAT` doesn't identify the caster, so a
+resisted pet spell (e.g. the Imp's Firebolt) or another player's spell on our
+target sets it too, and a resist on a mob we've already untargeted is missed.
+Not confirmed live yet; `SPELL_RESIST_DEBUG` (off by default) prints the raw
+events. Box 2 is `WowWorldState.SpellRecentlyCast` (`HasRecentSpellCast()`,
+`YoyokazooUI.lua`): true for `SPELL_CAST_WINDOW_SECONDS` (0.5s) after the
+player's `UNIT_SPELLCAST_SUCCEEDED`, which fires when a cast bar completes, for
+instants, and when a channel starts, but not for interrupted/failed casts or the
+pet's casts. A projectile spell's resist comes later, when it lands. Nothing on
+the C# side consumes either yet. Boxes 3-24 are free.
 
 **Per-route target macro:** the `"0 Targ"` macro (`TARGET_MACRO_NAME`) (`WowInput.FIND_TARGET_MACRO`) is the bot's target finder, and
 its `/target` lines are set per route: `WowFarmingConfiguration.TargetMacroMobNames`

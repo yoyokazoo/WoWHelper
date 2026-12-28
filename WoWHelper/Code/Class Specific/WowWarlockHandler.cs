@@ -30,7 +30,10 @@ namespace WoWHelper
         private const int DOT_TARGET_HP_THRESHOLD = 25;
         // was having issues where it would recast the dot immediately before seeing the debuff on the mob
         // probably just needs a bug fix instead of this
-        private const int DOT_RECAST_SUPPRESS_MILLIS = 4000;
+        //private const int DOT_RECAST_SUPPRESS_MILLIS = 4000;
+
+        private const int IMMOLATE_DURATION_MILLIS = 15 * 1000;
+        private const int CORRUPTION_DURATION_MILLIS = 15 * 1000;
 
         private const int DEMON_ARMOR_DURATION_MILLIS = 30 * 60 * 1000;  // 30 minutes (Demon Skin and Demon Armor alike)
 
@@ -99,6 +102,8 @@ namespace WoWHelper
 
             await Player.EveryWorldStateUpdateTasks();
 
+            // Log spellcasts/resists
+
             /*
             if (!startedWanding)
             {
@@ -142,21 +147,20 @@ namespace WoWHelper
                 await Player.WaitForGlobalCooldownTask();
                 await WowInput.PressKeyWithShift(Input.SHIFT_DEMON_ARMOR);
                 DemonArmorPressTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            }else if (ShouldCastImmolate())
+            }
+            else if (ShouldCastImmolate())
             {
-                await Player.WaitForGlobalCooldownTask();
-                await WowInput.PressKeyWithShift(Input.SHIFT_IMMOLATE);
-                ImmolateCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            }else if (ShouldCastCorruption())
+                await CastImmolate();
+            }
+            else if (ShouldCastCorruption())
             {
-                await Player.WaitForGlobalCooldownTask();
-                await WowInput.PressKey(Input.CORRUPTION);
-                CorruptionCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-            }else if (ShouldCastShadowbolt())
+                await CastCorruption();
+            }
+            else if (ShouldCastShadowbolt())
             {
-                await Player.WaitForGlobalCooldownTask();
-                await WowInput.PressKey(Input.SHADOW_BOLT);
-            }else
+                await CastShadowbolt();
+            }
+            else
             {
                 await Player.StartAttackTask();
             }
@@ -173,6 +177,29 @@ namespace WoWHelper
         public override bool CanEngageTarget()
         {
             return ClassState.CanSpellcastPullTarget;
+        }
+
+        private async Task CastShadowbolt()
+        {
+            await Player.WaitForGlobalCooldownTask();
+            await WowInput.PressKey(Input.SHADOW_BOLT);
+            Console.WriteLine("Just cast Shadow Bolt!!");
+        }
+
+        private async Task CastImmolate()
+        {
+            await Player.WaitForGlobalCooldownTask();
+            await WowInput.PressKeyWithShift(Input.SHIFT_IMMOLATE);
+            ImmolateCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            Console.WriteLine("Just cast Immolate!!");
+        }
+
+        private async Task CastCorruption()
+        {
+            await Player.WaitForGlobalCooldownTask();
+            await WowInput.PressKey(Input.CORRUPTION);
+            CorruptionCastTime = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            Console.WriteLine("Just cast Corruption!!");
         }
 
         private bool ShouldCastShadowbolt()
@@ -208,7 +235,7 @@ namespace WoWHelper
                 return false;
             }
 
-            if (GeneralHelpers.CurrentTimeInsideDuration(ImmolateCastTime, DOT_RECAST_SUPPRESS_MILLIS))
+            if (GeneralHelpers.CurrentTimeInsideDuration(ImmolateCastTime, IMMOLATE_DURATION_MILLIS))
             {
                 return false;
             }
@@ -223,7 +250,7 @@ namespace WoWHelper
                 return false;
             }
 
-            if (GeneralHelpers.CurrentTimeInsideDuration(CorruptionCastTime, DOT_RECAST_SUPPRESS_MILLIS))
+            if (GeneralHelpers.CurrentTimeInsideDuration(CorruptionCastTime, CORRUPTION_DURATION_MILLIS))
             {
                 return false;
             }

@@ -3032,6 +3032,11 @@ MULTI_BOOL_TWO_FIELDS = {
     "HasTakenDamageThisCombat",     -- 24 (B8) YoyokazooUI.lua, sticky until the next fight
 }
 
+MULTI_BOOL_THREE_FIELDS = {
+    "HasRecentSpellResist",         --  1 (R1) YoyokazooUI.lua, true for 0.5s after a resist
+    "HasRecentSpellCast",           --  2 (R2) YoyokazooUI.lua, true for 0.5s after a cast succeeds
+}
+
 -- The player's class's list for one of the Class rows: listSuffix
 -- "CLASS_BOOL_ONE_FIELDS" gives e.g. WARRIOR_CLASS_BOOL_ONE_FIELDS
 -- (WarriorFunctions.lua) -- so the same box means something different per

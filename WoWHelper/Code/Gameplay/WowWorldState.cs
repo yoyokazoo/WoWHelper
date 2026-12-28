@@ -173,6 +173,17 @@ namespace WoWHelper
         // combat drops until the next fight starts.
         public bool HasTakenDamageThisCombat { get; private set; }
 
+        // MultiBoolThree box 1. True for 0.5s after a spell is fully resisted
+        // (HasRecentSpellResist() in YoyokazooUI.lua). On clients without the combat log
+        // (WoW Forever) a resist of our pet's or another player's spell on our target
+        // also sets it.
+        public bool SpellRecentlyResisted { get; private set; }
+
+        // MultiBoolThree box 2. True for 0.5s after one of the player's own casts succeeds,
+        // instants included (HasRecentSpellCast() in YoyokazooUI.lua). A projectile spell's
+        // resist comes later than this, when it lands.
+        public bool SpellRecentlyCast { get; private set; }
+
         public Bitmap Bmp { get; private set; }
 
         public WowScreenConfiguration ScreenConfig { get; private set; }
@@ -232,6 +243,7 @@ namespace WoWHelper
             UpdateMultiBoolTwo(WowPixelRows.ReadBits(bmp, PixelRow.MultiBoolTwo));
             UpdateMultiIntOne(WowPixelRows.ReadBits(bmp, PixelRow.MultiIntOne));
             UpdateMultiIntTwo(WowPixelRows.ReadBits(bmp, PixelRow.MultiIntTwo));
+            UpdateMultiBoolThree(WowPixelRows.ReadBits(bmp, PixelRow.MultiBoolThree));
         }
 
         // Box numbers MUST match MULTI_BOOL_ONE_FIELDS in WoWFunctions.lua.
@@ -301,6 +313,13 @@ namespace WoWHelper
             Underwater = bits[22];
             PlayerIsHorde = bits[23];
             HasTakenDamageThisCombat = bits[24];
+        }
+
+        // Box numbers MUST match MULTI_BOOL_THREE_FIELDS in WoWFunctions.lua.
+        private void UpdateMultiBoolThree(PixelRowBits bits)
+        {
+            SpellRecentlyResisted = bits[1];
+            SpellRecentlyCast = bits[2];
         }
 
         // Byte order MUST match the EncodeBytes call for row 11 in InitializePixelRow()
